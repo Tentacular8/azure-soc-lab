@@ -13,13 +13,10 @@
 - Expected cost and lab hours: ~$0 (covered by the $200 credit and trials).
 - Teardown method: trials lapse on their own; nothing billable left running.
 
-## Build record
-| Resource | How created | Key config | Screenshot |
-| --- | --- | --- | --- |
-
-## Test record
-| Check | Expected | Actual | Evidence | Pass? |
-| --- | --- | --- | --- | --- |
+## Records
+- `build.md` - what was actually built, what broke, what it cost (filled while building)
+- `test.md` - the tests, their evidence and the phase checkpoint (filled after)
+- `evidence/` - screenshots and output files, named per `docs/evidence-conventions.md`
 
 ## Close out
 - Learned:

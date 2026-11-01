@@ -48,8 +48,10 @@ file or a runbook disagrees with the Blueprint artifact, the artifact wins; say 
 ## How we work each phase (controlled change)
 Before building anything in the tenant, write `docs/phase-N/plan.md` from
 `docs/_templates/phase-template.md`. Fill `build.md` as you create resources
-(one row per resource, with a screenshot), and `test.md` after. Nothing official
+(one row per resource, with evidence), and `test.md` after. Nothing official
 is built until the plan exists. The documentation is the deliverable.
+Screenshots and output files go in that phase's `evidence/` and follow the
+naming and redaction rules in `docs/evidence-conventions.md`.
 
 ## Phases
 - 0  Tenant and trials           -> docs/phase-0-foundation  (runbook: phase-0-1-setup.md)
@@ -65,6 +67,7 @@ is built until the plan exists. The documentation is the deliverable.
 ## Repo layout
 - docs/blueprint.md   the design, tool decisions and build plan (the map)
 - docs/runbooks/      step-by-step process per phase (FOLLOW THESE EXACTLY)
+- docs/evidence-conventions.md  screenshot naming and redaction rules
 - docs/phase-*/       per-phase plan.md, build.md, test.md, evidence/
 - terraform/          infrastructure as code (review every plan before apply)
 - detections/         Sigma rules and their KQL/SPL output

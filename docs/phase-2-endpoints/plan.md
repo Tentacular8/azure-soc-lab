@@ -15,15 +15,10 @@
   standing cost is storage (~$24/mo if VMs kept) plus Sysmon ingestion.
 - Teardown method: deallocate between sessions; destroy before a long pause.
 
-## Build record
-| Resource | How created | Key config (no secrets) | Screenshot |
-| --- | --- | --- | --- |
-
-## Test record
-| Test / technique | ATT&CK ID | Expected | Actual | Evidence | Pass? |
-| --- | --- | --- | --- | --- | --- |
-| Sysmon process event in advanced hunting | - | rows returned | | | |
-| Entra sign-in in SigninLogs | - | rows returned | | | |
+## Records
+- `build.md` - what was actually built, what broke, what it cost (filled while building)
+- `test.md` - the tests, their evidence and the phase checkpoint (filled after)
+- `evidence/` - screenshots and output files, named per `docs/evidence-conventions.md`
 
 ## Close out
 - Learned:

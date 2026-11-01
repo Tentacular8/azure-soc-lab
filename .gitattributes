@@ -1,0 +1,9 @@
+# Normalise line endings: the repo stores LF, working copies check out LF.
+# Without this, editing on Windows mixes CRLF into some files and every later
+# diff is full of phantom whole-file changes.
+* text=auto eol=lf
+
+# Evidence is binary; never touch it.
+*.png binary
+*.jpg binary
+*.gif binary
