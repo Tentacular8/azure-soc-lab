@@ -1,0 +1,21 @@
+# Terraform
+.terraform/
+# .terraform.lock.hcl is intentionally committed: it pins the provider version
+*.tfstate
+*.tfstate.*
+crash.log
+*.tfvars
+!*.tfvars.example
+
+# Secrets and keys
+*.pem
+*.key
+*.pfx
+*.publishsettings
+.env
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

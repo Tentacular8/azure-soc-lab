@@ -1,0 +1,20 @@
+# Copy to terraform.tfvars (which is gitignored) and fill in.
+# NEVER commit the real terraform.tfvars.
+
+win_admin_password = "CHANGE-ME-use-a-strong-password"
+ssh_public_key     = "ssh-ed25519 AAAA... your public key here"
+
+# Optional overrides:
+# location = "eastus2"
+# rg_name  = "soc-lab"
+
+# Outbound internet for the private subnets. Needed for agent enrollment in
+# Phase 2; bills hourly even when idle, so leave it off between sessions.
+# Prefer the command line so it is never left on by accident:
+#   terraform apply -var="enable_nat_gateway=true"
+# enable_nat_gateway = false
+
+# Source of the inbound 22/3389 rule for Bastion Developer. Only change this if
+# the first Bastion connection fails: try "AzureLoadBalancer", then
+# "VirtualNetwork" as a temporary diagnostic.
+# bastion_source_prefix = "168.63.129.16"

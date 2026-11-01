@@ -1,0 +1,115 @@
+# Runbook: Phase 2 — Endpoints and identity
+
+Follow in order. Prerequisite: Phase 0-1 done (tenant, trials, network, Bastion).
+This phase gives the SIEM something to watch: a small Active Directory and a Linux
+server, their logs in Sentinel, onboarded to Defender for Endpoint, with identity
+and cloud logs connected. The VM Terraform is in terraform/vms.tf.
+
+## What this phase builds
+- DC01: B2ms Windows, domain controller (Defender for Identity sensor later).
+- SRV01: B2ms Windows, domain member, the main victim.
+- UBU01: B2s Linux, Linux victim (auditd).
+All in the victims subnet, no public IP, reached through Bastion.
+
+## Step 1: Build the three VMs
+terraform/vms.tf has DC01 and UBU01 as patterns. Add SRV01 as a copy of DC01 with
+a new name. Then: `terraform plan`, I read it, `terraform apply`. Confirm all three
+have a private IP and no public IP.
+
+## Step 2: Build a small Active Directory
+Standalone machines give thin telemetry and the Phase 3 attacks do not work on
+them, so build a real domain.
+1. On DC01, install AD Domain Services and promote to a new forest, e.g. soclab.local.
+2. Join SRV01 to the domain.
+3. Create a few users and one or two groups. Give one service account a weak
+   password ON PURPOSE and record it in build.md as a deliberate, documented
+   weakness (attack surface for Kerberoasting in Phase 3).
+
+## Step 3: Endpoint logging with Sysmon and the agent
+1. Install Sysmon on DC01 and SRV01 with a vetted config (SwiftOnSecurity or Olaf
+   Hartong), so noise is filtered at the source:
+   `sysmon64.exe -accepteula -i sysmonconfig.xml`
+2. In Sentinel, add the Windows Security Events connector and create a data
+   collection rule (DCR) that installs Azure Monitor Agent on the two Windows VMs.
+   Security events land in the `SecurityEvent` table.
+3. Add a DCR (or extend the first) to collect Sysmon with the custom log path
+   `Microsoft-Windows-Sysmon/Operational!*`. Sysmon lands in the `WindowsEvent`
+   table, not `SecurityEvent`.
+4. On UBU01, install AMA and collect Syslog or auditd.
+
+COST GATE: the free 500 MB/node/day benefit covers the `SecurityEvent` table only.
+Sysmon in `WindowsEvent` bills at the per-GB rate, so keep the Sysmon config tight
+(process create, network connect, image load). This is the biggest ingestion dial.
+
+## Step 4: Onboard to Defender for Endpoint
+Because Defender for Servers Plan 2 is on the subscription (Phase 0), Defender for
+Cloud auto-deploys the Defender for Endpoint extension (MDE.Windows / MDE.Linux).
+No manual onboarding package.
+1. Defender portal > Assets > Devices: confirm DC01, SRV01, UBU01 appear and show
+   Onboarded (it can take a while after a VM first runs).
+2. Record the onboarded status in build.md.
+
+## Step 5: Identity and cloud logs into Sentinel
+1. Entra admin center > Monitoring and health > Diagnostic settings > Add: send
+   SignInLogs, NonInteractiveUserSignInLogs and AuditLogs to the Sentinel
+   workspace. Sign-in logs land in `SigninLogs` and need Entra ID P1/P2 (you have
+   it from the E5 trial).
+2. Connect the Azure Activity data source in Sentinel (free to ingest).
+3. Generate a couple of sign-ins (a normal one and a failed one on purpose).
+
+## Step 6: Prove it in advanced hunting
+Defender portal > Advanced hunting. Run one query per telemetry path.
+
+Endpoint via Defender:
+```kusto
+DeviceProcessEvents
+| where DeviceName startswith "SRV01"
+| take 20
+```
+
+Raw Sysmon via the workspace (process create is Sysmon event ID 1):
+```kusto
+WindowsEvent
+| where Provider == "Microsoft-Windows-Sysmon" and EventID == 1
+| take 20
+```
+
+Identity:
+```kusto
+SigninLogs
+| where TimeGenerated > ago(1d)
+| project TimeGenerated, UserPrincipalName, ResultType, AppDisplayName
+```
+
+If all three return rows, the phase is done. Table names can differ between the
+Defender portal and the Sentinel workspace views; if a query is empty, confirm the
+table exists in the workspace before assuming the pipeline is broken.
+
+## What to document (docs/phase-2-endpoints/)
+- VMs: the Terraform and a screenshot of private IPs, no public IP.
+- Domain: forest name, users/groups, the one deliberate weak service account.
+- Sysmon + DCR: the config used, the DCR custom log path, which table each source
+  lands in.
+- MDE: a screenshot of the three devices Onboarded.
+- Identity: the Entra diagnostic setting and the Azure Activity connector.
+- Proof: the three advanced-hunting queries and their results, into test.md.
+
+## Checkpoint
+- [ ] Three VMs from Terraform, all private, reachable through Bastion
+- [ ] A working domain with SRV01 joined
+- [ ] Sysmon and AMA collecting, Sysmon config filtered
+- [ ] All three devices Onboarded in Defender for Endpoint
+- [ ] Entra sign-in/audit logs and Azure Activity flowing into Sentinel
+- [ ] A Sysmon process event and an Entra sign-in both returned by hunting, saved to test.md
+
+## Cost note
+Compute runs during build/test (a few dollars). Standing cost after this phase is
+storage for the three VMs (~$24/mo if kept) plus ingestion. Sysmon ingestion is
+the dial to watch; SecurityEvent, identity and Azure Activity are largely free.
+Deallocate between sessions; before a long pause, deallocate (or destroy) the VMs.
+
+## Common pitfalls
+- Collecting all of Sysmon -> gigabytes a day at the per-GB rate. Filter it.
+- Expecting Sysmon in SecurityEvent -> it is in WindowsEvent, and not in the free benefit.
+- Standalone machines -> the Phase 3 AD attacks will not work. Build the domain.
+- Sign-in logs empty -> confirm the Entra diagnostic setting and your P1/P2 from E5.

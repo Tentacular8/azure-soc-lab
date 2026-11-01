@@ -1,0 +1,35 @@
+locals {
+  subnets = {
+    soc     = "10.30.10.0/24" # Splunk, Velociraptor, tools, AI runner
+    victims = "10.30.20.0/24" # Windows DC + member, Ubuntu
+    attack  = "10.30.30.0/24" # Kali, Atomic test runner
+    ot      = "10.30.40.0/24" # Malcolm sensor + GRFICS (Phase 6)
+  }
+}
+
+resource "azurerm_resource_group" "lab" {
+  name     = var.rg_name
+  location = var.location
+}
+
+resource "azurerm_virtual_network" "lab" {
+  name                = "soc-lab-vnet"
+  resource_group_name = azurerm_resource_group.lab.name
+  location            = var.location
+  address_space       = [var.vnet_cidr]
+}
+
+resource "azurerm_subnet" "lab" {
+  for_each             = local.subnets
+  name                 = each.key
+  resource_group_name  = azurerm_resource_group.lab.name
+  virtual_network_name = azurerm_virtual_network.lab.name
+  address_prefixes     = [each.value]
+
+  # Explicitly private. Azure retired default outbound access for API versions
+  # after 2026-03-31, but the azurerm provider still defaults this argument to
+  # true, so leaving it out would hand every lab VM Azure's implicit outbound
+  # address - the opposite of the Blueprint's "no public IPs, egress through
+  # NAT". Outbound comes from the NAT gateway in nat.tf instead.
+  default_outbound_access_enabled = false
+}
