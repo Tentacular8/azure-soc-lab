@@ -17,7 +17,12 @@ tenant IDs or subscription IDs. Evidence files follow
 | Terraform identity | Entra ID | Contributor, scoped to the `soc-lab` resource group only | |
 | Budget alert | Cost Management | scope `soc-lab`, monthly, $80, alerts at 50% actual and 100% forecast | |
 | Log Analytics daily cap | Sentinel workspace | 1 GB/day | |
-| Laptop tooling | winget | Terraform and Azure CLI; versions recorded in `test.md` | |
+| Laptop tooling | winget | Terraform 1.16.6, Azure CLI 2.91.0; Git already present | phase0-01-tooling-versions.txt |
+
+Step 4 (laptop tooling) was done BEFORE Steps 1-3 on purpose. Installing
+Terraform and the Azure CLI costs nothing and starts no trial clocks, so the
+four 30-day windows are not burning while software downloads. The runbook lists
+tooling as Step 4, but it has no dependency on the tenant existing.
 
 ## What went wrong
 Record every failure and how it was diagnosed, including the small ones. This is

@@ -1,0 +1,27 @@
+Phase 0, Step 4 - laptop tooling
+Captured 2026-11-01
+
+$ terraform version
+Terraform v1.16.6
+on windows_amd64
+(installed with: winget install -e --id Hashicorp.Terraform)
+Note: 1.17.1 was the latest release at capture time; the winget package
+trails slightly. 1.16.6 satisfies the azurerm ~> 4.0 constraint.
+
+$ az version
+{
+  "azure-cli": "2.91.0",
+  "azure-cli-core": "2.91.0",
+  "azure-cli-telemetry": "1.1.0",
+  "extensions": {}
+}
+(installed with: winget install -e --id Microsoft.AzureCLI)
+
+$ git --version
+git version 2.54.0.windows.1  (already present at E:\Program Files\Git)
+
+Repo URL: https://github.com/Tentacular8/azure-soc-lab  (private)
+
+Not yet done in Step 4:
+- SSH key pair for UBU01 (ssh-keygen -t ed25519 -C soc-lab)
+- az login (needs the tenant from Step 1)

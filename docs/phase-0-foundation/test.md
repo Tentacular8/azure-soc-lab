@@ -8,8 +8,8 @@ Written after the build. Every row is a claim with a file behind it in
 | --- | --- | --- | --- | --- |
 | All four trial end dates fall within one week | yes | | | |
 | `az account show` returns the subscription | subscription active, IDs redacted in the capture | | | |
-| `terraform version` | installed and on PATH | | | |
-| `az version` | installed and on PATH | | | |
+| `terraform version` | installed and on PATH | v1.16.6; on the user PATH, needs a new shell | phase0-01-tooling-versions.txt | yes |
+| `az version` | installed and on PATH | 2.91.0; needs a new shell to resolve | phase0-01-tooling-versions.txt | yes |
 | Budget alert exists on `soc-lab` | $80/month, two alert rules | | | |
 | Daily cap set on the workspace | 1 GB/day | | | |
 | Terraform identity can create in `soc-lab` | succeeds | | | |
