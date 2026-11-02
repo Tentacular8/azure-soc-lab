@@ -20,8 +20,19 @@ $ az version
 $ git --version
 git version 2.54.0.windows.1  (already present at E:\Program Files\Git)
 
+$ ssh-keygen -t ed25519 -C soc-lab -f C:/Users/jason/.ssh/soc-lab
+$ ssh-keygen -l -f C:/Users/jason/.ssh/soc-lab.pub
+256 SHA256:9CAC1WWzJgv49yTLDLGLJvNTGZbnMgDAk0dk8ZkID9M soc-lab (ED25519)
+
+  Private key: C:\Users\jason\.ssh\soc-lab        never copied into this repo
+  Public key:  C:\Users\jason\.ssh\soc-lab.pub    becomes ssh_public_key in
+               terraform.tfvars at Phase 1
+
+Created without a passphrase. Acceptable for a key that only unlocks a
+private-subnet lab VM with no public IP. A passphrase can be added later with
+`ssh-keygen -p` without changing the public key, so nothing downstream breaks.
+
 Repo URL: https://github.com/Tentacular8/azure-soc-lab  (private)
 
 Not yet done in Step 4:
-- SSH key pair for UBU01 (ssh-keygen -t ed25519 -C soc-lab)
 - az login (needs the tenant from Step 1)

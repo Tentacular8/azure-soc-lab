@@ -14,6 +14,16 @@ crash.log
 *.publishsettings
 .env
 
+# SSH keys. ssh-keygen writes the PRIVATE key with NO extension, so the rules
+# above would not catch it. Lab keys live in ~/.ssh and never belong here.
+id_*
+*_rsa
+*_dsa
+*_ecdsa
+*_ed25519
+*.ppk
+!*.pub
+
 # OS / editor
 .DS_Store
 Thumbs.db

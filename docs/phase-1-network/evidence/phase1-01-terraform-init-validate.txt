@@ -1,0 +1,42 @@
+Phase 1 - Terraform pre-flight (offline; no tenant, no cost, nothing created)
+Captured 2026-11-01
+
+$ terraform init
+
+Initializing provider plugins...
+- Finding hashicorp/azurerm versions matching "~> 4.0"...
+- Installing hashicorp/azurerm v4.81.0...
+- Installed hashicorp/azurerm v4.81.0 (signed by HashiCorp)
+
+Terraform has created a lock file .terraform.lock.hcl to record the provider
+selections it made above. Include this file in your version control repository
+so that Terraform can guarantee to make the same selections by default when
+you run "terraform init" in the future.
+
+Terraform has been successfully initialized!
+
+$ terraform validate
+Success! The configuration is valid.
+(exit code 0)
+
+$ terraform fmt -check -recursive
+all files already formatted
+(exit code 0)
+
+Notes
+-----
+First real check of these files against the provider schema. Until now they had
+only been checked structurally - brackets, variable references, duplicate
+resource names - which cannot catch a wrong argument name or type.
+
+The resolved provider is azurerm v4.81.0, which is the version every resource
+in terraform/ was written against. The repo pins "~> 4.0" deliberately rather
+than following the 5.x line.
+
+Terraform's own init output asks for .terraform.lock.hcl to be committed; it is,
+and the .gitignore records that as intentional.
+
+Still NOT verified by any of the above: whether these resources can actually be
+created in a real subscription, and the Bastion Developer source address in
+var.bastion_source_prefix. Both need `terraform plan` against a live tenant,
+which is Step 6 and needs Phase 0 finished first.

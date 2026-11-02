@@ -6,6 +6,8 @@ Written after the build. Every row is a claim with a file behind it in
 ## Tests
 | Test | Expected | Actual | Evidence | Pass? |
 | --- | --- | --- | --- | --- |
+| `terraform validate` | configuration is valid | Success, exit 0 | phase1-01-terraform-init-validate.txt | yes |
+| `terraform fmt -check -recursive` | no files need formatting | all files already formatted | phase1-01-terraform-init-validate.txt | yes |
 | `terraform plan` after apply | no changes | | | |
 | Allowed path (test VM, Bastion) | connects | | | |
 | Blocked subnet-to-subnet (attack -> soc) | times out | | | |

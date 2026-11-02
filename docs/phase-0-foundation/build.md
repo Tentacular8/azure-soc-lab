@@ -18,6 +18,7 @@ tenant IDs or subscription IDs. Evidence files follow
 | Budget alert | Cost Management | scope `soc-lab`, monthly, $80, alerts at 50% actual and 100% forecast | |
 | Log Analytics daily cap | Sentinel workspace | 1 GB/day | |
 | Laptop tooling | winget | Terraform 1.16.6, Azure CLI 2.91.0; Git already present | phase0-01-tooling-versions.txt |
+| SSH key pair | `ssh-keygen -t ed25519` | ED25519, fingerprint SHA256:9CAC1WWzJgv49yTLDLGLJvNTGZbnMgDAk0dk8ZkID9M; private key in ~/.ssh, never in the repo | phase0-01-tooling-versions.txt |
 
 Step 4 (laptop tooling) was done BEFORE Steps 1-3 on purpose. Installing
 Terraform and the Azure CLI costs nothing and starts no trial clocks, so the
