@@ -1,0 +1,55 @@
+Phase 0 - verification of the built tenant, read back from Azure
+Captured 2026-11-04, signed in as the scoped Terraform identity.
+Subscription and tenant IDs redacted per docs/evidence-conventions.md.
+
+$ az account show
+User                                   Sub                   State
+Terraform@<tenant>.onmicrosoft.com     Azure subscription 1  Enabled
+
+$ az group show -n soc-lab
+Name     Location
+SOC-Lab  eastus2
+
+  Created as "SOC-Lab". Azure resource group names are case-insensitive on
+  lookup and case-preserving on display, so Terraform's `soc-lab` default
+  resolves to this group.
+
+$ az monitor log-analytics workspace list -g soc-lab
+Name              Location    Sku        Retention    DailyCapGB
+Sentinel-Logging  eastus2     pergb2018  30           1.0
+
+  pergb2018 = pay-as-you-go, not a commitment tier.
+  DailyCapGB 1.0 confirms the Step 3.2 daily cap is live.
+
+$ az role assignment list --resource-group soc-lab
+Principal                            Role         Scope
+Terraform@<tenant>.onmicrosoft.com   Contributor  /subscriptions/<redacted>/resourceGroups/SOC-Lab
+
+  Scope is the RESOURCE GROUP, not the subscription. This is the control the
+  negative test below depends on.
+
+$ az group list -o table          # as the Terraform identity
+  Returns only SOC-Lab. The identity cannot see or touch resource groups
+  outside its scope. NEGATIVE TEST PASSES.
+
+$ az resource list -g soc-lab
+Name
+Sentinel-Logging
+
+  Nothing else built yet. The lab network is still unapplied.
+
+$ az consumption budget list
+ERROR: (RBACAccessDenied) The client does not have authorization to perform action.
+
+  Expected, not a fault. Cost Management reads need subscription scope and this
+  identity has none. The budget is verified from the portal instead.
+
+$ az provider list     # the ones this lab needs
+Microsoft.Security             Registered
+Microsoft.OperationalInsights  Registered
+Microsoft.Compute              NotRegistered
+Microsoft.Network              NotRegistered
+Microsoft.SecurityInsights     NotRegistered
+
+  Three still to register, which is a subscription-level action for the admin
+  account. See Step 5b in the Phase 0-1 runbook.

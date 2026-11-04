@@ -16,21 +16,45 @@ access. This should cost $0 against the $200 credit.
 
 ## Step 1: Tenant and trials (do all in one week so the 30-day clocks overlap)
 1. Create the Azure free account (azure.microsoft.com). $200 credit for 30 days.
-2. Start a Microsoft 365 E5 trial (25 licenses, one month): gives Entra ID P2 and
+2. Create the resource group `soc-lab` (Azure portal, region East US 2). It is
+   listed under Step 2 in the Blueprint, but the workspace below and the budget
+   in Step 3 both need it to exist first, so make it now. Azure treats the name
+   case-insensitively and preserves what you type.
+3. Start a Microsoft 365 E5 trial (25 licenses, one month): gives Entra ID P2 and
    the Defender suite. Assign yourself a license.
-3. In the Defender portal, create a Microsoft Sentinel workspace. First 10 GB/day
-   is free for 31 days.
-4. In Defender for Cloud, enable the 30-day trial and turn on Defender for Servers
-   Plan 2 on the subscription.
-5. Upgrade the Azure account to pay as you go within the 30 days (the remaining
-   credit still runs the full 30 days).
+4. Create the Log Analytics workspace in the AZURE portal (Log Analytics
+   workspaces > Create) into `soc-lab`, region East US 2, pricing tier
+   pay-as-you-go (`pergb2018`) — not a commitment tier. Then enable Microsoft
+   Sentinel on it: Azure portal > Microsoft Sentinel > Create > select the
+   workspace. First 10 GB/day is free for 31 days.
+   The DEFENDER portal cannot create a workspace; it only connects one that
+   already has Sentinel enabled. Since 1 July 2025 the first workspace in a new
+   tenant is connected to the Defender portal automatically, so there is often
+   nothing to do there — check whether Microsoft Sentinel is already in the left
+   nav before hunting for System > Settings > Microsoft Sentinel > Connect a
+   workspace. Let the portal finish loading before you judge: a half-loaded page
+   shows a Sentinel nav entry that is not real.
+5. In Defender for Cloud, enable the 30-day trial and turn on Defender for Servers
+   Plan 2 on the subscription. Both plans carry Defender for Endpoint Plan 2
+   capabilities including EDR; Plan 2 is required here for the 500 MB/node/day
+   free ingestion benefit the cost model depends on, plus just-in-time VM access.
+6. Upgrade the Azure account to pay as you go within the 30 days (the remaining
+   credit still runs the full 30 days). Without it the subscription is DISABLED
+   at day 30 and the resources are eventually deleted.
 
 ## Step 2: Lock down the account
 1. Turn on MFA for your admin account; store recovery codes.
-2. Create a resource group named `soc-lab`. Everything lab goes here.
+2. The `soc-lab` resource group already exists from Step 1.2. Everything lab
+   goes in it — the budget and the cleanup both scope to it.
 3. Create a separate working account or service principal for Terraform, scoped to
    the `soc-lab` resource group with Contributor, not the Global Admin you signed
-   up with.
+   up with. Two steps in two places: Entra ID > Users > New user > Create new user
+   (a Member, not an invited guest), then the RESOURCE GROUP > Access control
+   (IAM) > Add role assignment > Contributor. Directory membership alone grants no
+   access to any Azure resource.
+   When you sign in as it later, use the WORK sign-in, not the personal Microsoft
+   account one — a work UPN entered on the personal path is rejected with "that
+   Microsoft account doesn't exist", which reads like the account is missing.
 4. Keep Global Administrator for emergencies; do daily work as Security Operator or
    Security Reader in the Defender portal.
 

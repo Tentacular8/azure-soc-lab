@@ -20,5 +20,22 @@
 
 ## Close out
 - Learned:
+  - Azure NSGs are not deny-by-default inside a VNet, which is the single most
+    important thing this phase surfaced. It changed the Terraform, not just a
+    document.
+  - Least privilege has consequences you have to design around rather than
+    work around. The scoped Terraform identity cannot read Cost Management and
+    cannot register resource providers; both are correct, and both needed an
+    explicit answer instead of a wider role.
+  - Portal UI is not a reliable source of truth. A half-loaded Defender portal
+    showed a Microsoft Sentinel nav entry that did not exist, and a collapsed
+    sign-in window hid the work/school option entirely. Verify from the API.
+  - The runbook's own order did not work: the workspace and the budget both
+    need the resource group that the runbook created two steps later.
 - Open items:
+  - Three resource providers still need registering by the admin account
+    (Microsoft.Network, Microsoft.Compute, Microsoft.SecurityInsights).
+  - The Terraform identity's write permission is untested until the first apply.
+  - Trial start dates still need capturing as screenshots; the four clocks are
+    the one thing no CLI read can reconstruct later.
 - Torn down: n/a (no billable resources)
