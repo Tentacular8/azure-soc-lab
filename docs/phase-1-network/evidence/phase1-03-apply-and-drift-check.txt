@@ -1,0 +1,43 @@
+Phase 1 - apply result and drift check
+Captured 2026-11-04. Subscription ID redacted per docs/evidence-conventions.md.
+
+FIRST APPLY: 24 of 25 resources created. The Bastion host failed:
+
+  Error: creating Bastion Host ... 400 BastionHostVirtualNetworkNotFound:
+  The virtual network .../soc-lab-vnet was not found in region eastus2 or is
+  not in a Succeeded state
+
+The VNet existed. It was mid-"Updating" because the four subnet-NSG
+associations were applying in parallel - Bastion references only the VNet, so
+Terraform saw no reason to order it after them. Fixed with an explicit
+depends_on in bastion.tf.
+
+SECOND APPLY:
+
+$ terraform apply
+azurerm_bastion_host.lab: Creating...
+azurerm_bastion_host.lab: Still creating... [00m10s elapsed]
+azurerm_bastion_host.lab: Creation complete after 11s
+  [id=/subscriptions/<redacted>/resourceGroups/soc-lab/providers/Microsoft.Network/bastionHosts/soc-lab-bastion]
+
+Apply complete! Resources: 1 added, 0 changed, 0 destroyed.
+
+Outputs:
+segmentation_test_ips = {}      # empty, correct - the test VMs are gated off
+
+Eleven seconds, same configuration, no retry logic. That confirms the first
+failure was ordering and not Bastion Developer availability - which the
+Blueprint had flagged as unverifiable until a live run.
+
+DRIFT CHECK (Phase 1 checkpoint):
+
+$ terraform plan
+No changes. Your infrastructure matches the configuration.
+
+BUILT:
+  soc-lab-vnet      10.30.0.0/16, eastus2, Succeeded, 4 subnets
+  soc, victims, attack, ot    all Succeeded, NSG attached, defaultOutboundAccess False
+  nsg-soc, nsg-victims, nsg-attack, nsg-ot
+  soc-lab-bastion   Developer SKU, no public IP, no AzureBastionSubnet
+
+NOT built, correctly: no VMs, no NAT gateway, no public IPs.
