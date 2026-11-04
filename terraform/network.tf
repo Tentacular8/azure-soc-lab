@@ -7,14 +7,20 @@ locals {
   }
 }
 
-resource "azurerm_resource_group" "lab" {
-  name     = var.rg_name
-  location = var.location
+# The resource group is created BY HAND in Phase 0 Step 2.2, not by Terraform.
+# Referencing it instead of declaring it does two things: apply works against a
+# tenant where it already exists, and `terraform destroy` cannot delete it - so
+# the Sentinel workspace living in that group survives a teardown of the lab.
+#
+# Deliberate divergence from the Blueprint, whose sample code declares this as a
+# resource while its own Step 2 has you create it by hand. See docs/deviations.md.
+data "azurerm_resource_group" "lab" {
+  name = var.rg_name
 }
 
 resource "azurerm_virtual_network" "lab" {
   name                = "soc-lab-vnet"
-  resource_group_name = azurerm_resource_group.lab.name
+  resource_group_name = data.azurerm_resource_group.lab.name
   location            = var.location
   address_space       = [var.vnet_cidr]
 }
@@ -22,7 +28,7 @@ resource "azurerm_virtual_network" "lab" {
 resource "azurerm_subnet" "lab" {
   for_each             = local.subnets
   name                 = each.key
-  resource_group_name  = azurerm_resource_group.lab.name
+  resource_group_name  = data.azurerm_resource_group.lab.name
   virtual_network_name = azurerm_virtual_network.lab.name
   address_prefixes     = [each.value]
 

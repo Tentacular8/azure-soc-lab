@@ -24,7 +24,7 @@ locals {
 resource "azurerm_public_ip" "nat" {
   count               = local.nat_count
   name                = "soc-lab-nat-pip"
-  resource_group_name = azurerm_resource_group.lab.name
+  resource_group_name = data.azurerm_resource_group.lab.name
   location            = var.location
   allocation_method   = "Static"
   sku                 = "Standard"
@@ -33,7 +33,7 @@ resource "azurerm_public_ip" "nat" {
 resource "azurerm_nat_gateway" "lab" {
   count                   = local.nat_count
   name                    = "soc-lab-nat"
-  resource_group_name     = azurerm_resource_group.lab.name
+  resource_group_name     = data.azurerm_resource_group.lab.name
   location                = var.location
   sku_name                = "Standard"
   idle_timeout_in_minutes = 4

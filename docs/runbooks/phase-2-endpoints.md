@@ -1,6 +1,16 @@
 # Runbook: Phase 2 — Endpoints and identity
 
 Follow in order. Prerequisite: Phase 0-1 done (tenant, trials, network, Bastion).
+
+BEFORE YOU START: the subnets are private, so the VMs have no outbound path until
+the NAT gateway exists. Agent enrollment, the Defender extension, Windows Update
+and the Sysmon download all need egress — without it the VMs build but never
+onboard, and Steps 3 to 6 fail with no obvious cause. Every apply in this phase
+carries both flags:
+
+    terraform apply -var="enable_victim_vms=true" -var="enable_nat_gateway=true"
+
+The NAT gateway bills hourly, so drop the flag when the session ends.
 This phase gives the SIEM something to watch: a small Active Directory and a Linux
 server, their logs in Sentinel, onboarded to Defender for Endpoint, with identity
 and cloud logs connected. The VM Terraform is in terraform/vms.tf.
@@ -12,9 +22,16 @@ and cloud logs connected. The VM Terraform is in terraform/vms.tf.
 All in the victims subnet, no public IP, reached through Bastion.
 
 ## Step 1: Build the three VMs
-terraform/vms.tf has DC01 and UBU01 as patterns. Add SRV01 as a copy of DC01 with
-a new name. Then: `terraform plan`, I read it, `terraform apply`. Confirm all three
-have a private IP and no public IP.
+terraform/vms.tf already defines all three. They are gated behind
+`enable_victim_vms` so Phase 1 did not build them. Turn them on:
+
+    terraform plan  -var="enable_victim_vms=true" -var="enable_nat_gateway=true"
+    # I read the plan, then:
+    terraform apply -var="enable_victim_vms=true" -var="enable_nat_gateway=true"
+
+Confirm all three have a private IP and no public IP. Deallocate them whenever
+the session ends: `az vm deallocate` — shutting down inside the guest OS does not
+stop billing.
 
 ## Step 2: Build a small Active Directory
 Standalone machines give thin telemetry and the Phase 3 attacks do not work on
@@ -37,9 +54,12 @@ them, so build a real domain.
    table, not `SecurityEvent`.
 4. On UBU01, install AMA and collect Syslog or auditd.
 
-COST GATE: the free 500 MB/node/day benefit covers the `SecurityEvent` table only.
-Sysmon in `WindowsEvent` bills at the per-GB rate, so keep the Sysmon config tight
-(process create, network connect, image load). This is the biggest ingestion dial.
+COST GATE: the free 500 MB/node/day benefit covers the `SecurityEvent` table only,
+and only for data arriving through the `Microsoft-SecurityEvent` stream in a custom
+DCR. Building a DCR by itself does not trigger the benefit — check the stream name.
+Sysmon in `WindowsEvent` never qualifies and bills at the per-GB rate, so keep the
+Sysmon config tight (process create, network connect, image load). This is the
+biggest ingestion dial.
 
 ## Step 4: Onboard to Defender for Endpoint
 Because Defender for Servers Plan 2 is on the subscription (Phase 0), Defender for
@@ -48,6 +68,13 @@ No manual onboarding package.
 1. Defender portal > Assets > Devices: confirm DC01, SRV01, UBU01 appear and show
    Onboarded (it can take a while after a VM first runs).
 2. Record the onboarded status in build.md.
+
+## Step 4b: Defender for Identity on DC01
+The Blueprint lists Defender for Identity on DC01 but never assigns it a phase.
+It belongs here, with the rest of identity. Install the sensor on DC01 from the
+Defender portal (Settings > Identities > Sensors) once the domain from Step 2 is
+up. Record it in build.md. If you defer it, say so in the close-out rather than
+leaving it unexplained.
 
 ## Step 5: Identity and cloud logs into Sentinel
 1. Entra admin center > Monitoring and health > Diagnostic settings > Add: send

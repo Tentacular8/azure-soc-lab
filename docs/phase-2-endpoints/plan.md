@@ -13,7 +13,12 @@
   is NOT covered by the free 500 MB/day benefit (SecurityEvent only).
 - Expected cost and lab hours: a few dollars of compute across the build;
   standing cost is storage (~$24/mo if VMs kept) plus Sysmon ingestion.
-- Teardown method: deallocate between sessions; destroy before a long pause.
+- Teardown method: deallocate between sessions (`az vm deallocate`); re-apply
+  without `enable_victim_vms` before a long pause. Always drop
+  `enable_nat_gateway` when the session ends - it bills hourly even when idle.
+- How it is built: the VMs are gated off by default so Phase 1 stayed at ~$0.
+  This phase needs both flags on every apply:
+  `terraform apply -var="enable_victim_vms=true" -var="enable_nat_gateway=true"`
 
 ## Records
 - `build.md` - what was actually built, what broke, what it cost (filled while building)

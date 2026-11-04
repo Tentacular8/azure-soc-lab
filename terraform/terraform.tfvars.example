@@ -18,3 +18,13 @@ ssh_public_key     = "ssh-ed25519 AAAA... your public key here"
 # the first Bastion connection fails: try "AzureLoadBalancer", then
 # "VirtualNetwork" as a temporary diagnostic.
 # bastion_source_prefix = "168.63.129.16"
+
+# Phase 2 victim VMs (DC01, SRV01, UBU01). Off during Phase 1 so the network
+# apply stays at ~$0. Prefer the command line so they are never left on:
+#   terraform apply -var="enable_victim_vms=true"
+# enable_victim_vms = false
+
+# The two throwaway Phase 1 test VMs that prove the segmentation rules:
+#   terraform apply -var="enable_segmentation_test=true"
+# Tear them down by applying again without the flag.
+# enable_segmentation_test = false

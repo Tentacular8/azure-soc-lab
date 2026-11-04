@@ -8,7 +8,7 @@
 # lists East US 2 as a supported Developer region.
 resource "azurerm_bastion_host" "lab" {
   name                = "soc-lab-bastion"
-  resource_group_name = azurerm_resource_group.lab.name
+  resource_group_name = data.azurerm_resource_group.lab.name
   location            = var.location
   sku                 = "Developer"
   virtual_network_id  = azurerm_virtual_network.lab.id

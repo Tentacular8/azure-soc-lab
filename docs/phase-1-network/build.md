@@ -18,6 +18,7 @@ in the portal; that is the point of the phase. Evidence files follow
 | Deny rule 4000 | `terraform apply` | deny inbound from the `VirtualNetwork` tag on all four NSGs | |
 | Bastion Developer host | `terraform apply` | free SKU, no AzureBastionSubnet, no public IP | |
 | NAT gateway (optional) | `terraform apply -var="enable_nat_gateway=true"` | off by default; bills hourly, so only on for sessions that need egress | |
+| test-soc, test-attack | `terraform apply -var="enable_segmentation_test=true"` | B1s, throwaway, built only to prove the NSG rules then destroyed | |
 
 The deny rule at 4000 is the one that matters. Azure's built-in
 `AllowVnetInBound` at 65000 permits all intra-VNet traffic, and this lab is a

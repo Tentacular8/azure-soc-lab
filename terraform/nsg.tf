@@ -51,7 +51,7 @@ locals {
 resource "azurerm_network_security_group" "lab" {
   for_each            = toset(local.nsg_subnets)
   name                = "nsg-${each.key}"
-  resource_group_name = azurerm_resource_group.lab.name
+  resource_group_name = data.azurerm_resource_group.lab.name
   location            = var.location
 }
 
@@ -67,7 +67,7 @@ resource "azurerm_network_security_rule" "bastion_in" {
   destination_port_ranges     = ["22", "3389"]
   source_address_prefix       = var.bastion_source_prefix
   destination_address_prefix  = "*"
-  resource_group_name         = azurerm_resource_group.lab.name
+  resource_group_name         = data.azurerm_resource_group.lab.name
   network_security_group_name = azurerm_network_security_group.lab[each.key].name
 }
 
@@ -83,7 +83,7 @@ resource "azurerm_network_security_rule" "lateral" {
   destination_port_range      = "*"
   source_address_prefix       = local.subnets[each.value.source]
   destination_address_prefix  = "*"
-  resource_group_name         = azurerm_resource_group.lab.name
+  resource_group_name         = data.azurerm_resource_group.lab.name
   network_security_group_name = azurerm_network_security_group.lab[each.value.nsg].name
 }
 
@@ -103,7 +103,7 @@ resource "azurerm_network_security_rule" "deny_vnet_inbound" {
   destination_port_range      = "*"
   source_address_prefix       = "VirtualNetwork"
   destination_address_prefix  = "*"
-  resource_group_name         = azurerm_resource_group.lab.name
+  resource_group_name         = data.azurerm_resource_group.lab.name
   network_security_group_name = azurerm_network_security_group.lab[each.key].name
 }
 

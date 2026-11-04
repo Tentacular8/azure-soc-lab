@@ -68,21 +68,31 @@ naming and redaction rules in `docs/evidence-conventions.md`.
 - docs/blueprint.md   the design, tool decisions and build plan (the map)
 - docs/runbooks/      step-by-step process per phase (FOLLOW THESE EXACTLY)
 - docs/evidence-conventions.md  screenshot naming and redaction rules
+- docs/deviations.md  where this repo diverges from the Blueprint, and why
+- docs/network-diagram.md  the VNet, subnets, NSG rules and the deny reasoning
 - docs/phase-*/       per-phase plan.md, build.md, test.md, evidence/
 - terraform/          infrastructure as code (review every plan before apply)
 - detections/         Sigma rules and their KQL/SPL output
 
 ## Current status
-Full step runbooks for Phases 0-1 and 2 are in `docs/runbooks/`. The terraform/
-folder is complete for Phases 1-2: VNet and four private subnets, per-subnet
-NSGs with the Blueprint's segmentation plus the explicit deny that enforces it,
-Bastion Developer, an optional NAT gateway for lab sessions, and DC01/SRV01/
-UBU01. Nothing has been applied against a tenant yet, and `terraform validate`
-has NOT been run (Terraform is not installed on this laptop) - so the first
-`terraform init` and `plan` are still the real syntax check.
+Phase 0 is done: tenant, four trials, MFA, the `soc-lab` resource group, a
+scoped Terraform account, an $80 budget alert and a 1 GB/day Log Analytics cap.
+Terraform 1.16.6 and Azure CLI 2.91.0 are installed, `az login` works as the
+scoped account, and `terraform init` + `validate` pass against azurerm 4.81.0.
+Nothing has been applied against the tenant yet.
 
-Start order: follow `docs/runbooks/phase-0-1-setup.md` (Phase 0 is portal work:
-trials + budget + daily cap), then `terraform init/plan/apply` for the network,
-then follow `docs/runbooks/phase-2-endpoints.md` for the VMs. Turn the NAT
-gateway on for sessions that need agent enrollment:
-`terraform apply -var="enable_nat_gateway=true"`.
+The terraform/ folder covers Phases 1-2, with each phase gated so an apply
+builds only what that phase's plan promises:
+
+    terraform apply                                       # Phase 1: network only
+    terraform apply -var="enable_segmentation_test=true"  # Phase 1: prove the NSGs
+    terraform apply -var="enable_victim_vms=true"         # Phase 2: the three VMs
+    terraform apply -var="enable_nat_gateway=true"        # any session needing egress
+
+The resource group is a data source, not a resource: it is created by hand in
+Phase 0 and referencing it keeps `terraform destroy` away from the Sentinel
+workspace that lives in it. That and every other divergence from the Blueprint
+is recorded in `docs/deviations.md` — read it before "fixing" something that
+looks wrong.
+
+Next: `terraform plan` for Phase 1, reviewed before any apply.

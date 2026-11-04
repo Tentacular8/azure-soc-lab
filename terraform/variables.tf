@@ -56,3 +56,26 @@ variable "bastion_source_prefix" {
   type        = string
   default     = "168.63.129.16"
 }
+
+variable "enable_victim_vms" {
+  description = <<-DESC
+    Build the Phase 2 victim VMs (DC01, SRV01, UBU01). Off by default so a
+    Phase 1 apply builds only the network, which is what the Phase 1 plan
+    promises. Turn it on for Phase 2:
+      terraform apply -var="enable_victim_vms=true"
+    Roughly $0.21/hour while running. Deallocate between sessions.
+  DESC
+  type        = bool
+  default     = false
+}
+
+variable "enable_segmentation_test" {
+  description = <<-DESC
+    Build the two throwaway Phase 1 test VMs (test-soc, test-attack) that prove
+    the NSG rules. Off by default; turn on for the test, then off again:
+      terraform apply -var="enable_segmentation_test=true"
+    Standard_B1s, which the free account covers for 12 months.
+  DESC
+  type        = bool
+  default     = false
+}

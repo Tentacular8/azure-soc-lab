@@ -48,7 +48,7 @@ key pair (`ssh-keygen -t ed25519 -C soc-lab`). This repo IS the project repo; ke
 ## Step 5: Network design (already coded in terraform/)
 One VNet, 10.30.0.0/16, four private subnets: soc (10.30.10.0/24), victims
 (10.30.20.0/24), attack (10.30.30.0/24), ot (10.30.40.0/24). No public IPs. New
-subnets are private by default (nat.tf sets this explicitly, because the azurerm
+subnets are private by default (network.tf sets this explicitly, because the azurerm
 provider would otherwise default it back on), so a NAT gateway gives agents
 outbound access. It is created only for lab sessions, since it bills hourly even
 when idle:
@@ -73,11 +73,47 @@ rules below only mean something alongside an explicit deny. nsg.tf carries one
 Deliberately blocked: nothing reaches the soc subnet, and the attacker cannot
 reach the SOC tools. Record this reasoning in the README.
 
+## Step 5b: Register the resource providers (admin account)
+A brand-new subscription has most resource providers NOT registered, and
+registering one is a subscription-level action. The Terraform identity is
+Contributor on `soc-lab` only, so it cannot do it — by default azurerm tries to
+register providers on every plan and fails with 403 AuthorizationFailed on
+namespaces the lab does not even use.
+
+providers.tf sets `resource_provider_registrations = "none"` so Terraform stops
+trying. Register what the lab needs once, signed in as your ADMIN account:
+
+    az login                                              # admin, not Terraform
+    az provider register --namespace Microsoft.Network    # Phase 1
+    az provider register --namespace Microsoft.Compute    # Phase 2
+    az provider register --namespace Microsoft.SecurityInsights
+    az provider register --namespace microsoft.insights   # Phase 2, DCRs
+
+Registration takes a few minutes. Check with:
+
+    az provider show --namespace Microsoft.Network --query registrationState -o tsv
+
+Then `az login` back as the Terraform account before running plan. This is
+least privilege behaving correctly: the scoped identity cannot make
+subscription-wide changes, so the subscription-wide change is made deliberately,
+once, by someone who can.
+
 ## Step 6: Build it with Terraform
 From `terraform/`:
 1. `terraform init`
 2. `terraform plan` — READ every line. This is where mistakes are caught.
 3. Only after I approve the plan: `terraform apply`.
+
+Phase 1 builds the NETWORK ONLY. The VMs in vms.tf are Phase 2 and are gated off
+by default, so a plain apply here is the ~$0 build this phase's plan promises:
+
+    terraform apply                                       # Phase 1: network only
+    terraform apply -var="enable_segmentation_test=true"  # Step 8, then off again
+    terraform apply -var="enable_victim_vms=true"         # Phase 2, not now
+
+The resource group is NOT created by Terraform. It is the one you made by hand in
+Step 2, referenced with a data source, so `terraform destroy` cannot take the
+Sentinel workspace with it. See docs/deviations.md.
 nsg.tf now carries the whole table above (victims->victims, attack->victims and
 victims->attack) plus the explicit `deny-vnet-inbound` rule that makes the
 segmentation real, and an NSG on the ot subnet so it is not an open flank while
@@ -104,6 +140,32 @@ Bastion Developer is free, one VM at a time, no VNet peering (hence one VNet). I
 the portal, open a VM > Connect > Bastion; RDP to Windows and SSH to Linux work in
 the browser. Note the trap: Bastion Developer sources from 168.63.129.16, not a
 Bastion subnet, so the NSG rule for 22/3389 must allow that address (it does).
+
+## Step 8: Prove the segmentation
+Asserting that `attack` cannot reach `soc` is not evidence. Two throwaway B1s VMs
+prove it, and the Azure free account covers 750 B1s hours a month for 12 months,
+so this costs nothing.
+
+1. `terraform apply -var="enable_segmentation_test=true"`
+2. `terraform output segmentation_test_ips` — note both private IPs.
+3. Bastion into `test-attack`. That connection succeeding is the POSITIVE test:
+   rule 100 works, and it is the first live proof of var.bastion_source_prefix.
+4. From `test-attack`: `nc -vz <test-soc ip> 22`. It must TIME OUT. That is the
+   NEGATIVE test and a timeout is a pass — without deny-vnet-inbound at 4000 the
+   built-in AllowVnetInBound at 65000 would let it through.
+5. Repeat in reverse from `test-soc` to `test-attack`.
+6. Screenshot both results into docs/phase-1-network/evidence/.
+7. `terraform apply` — no flag, which destroys the two test VMs.
+
+If step 3 fails, the Bastion source address is wrong rather than the lab: widen
+`var.bastion_source_prefix` (try "AzureLoadBalancer", then "VirtualNetwork" as a
+temporary diagnostic) and record what actually worked in the build record.
+
+## Back up the Terraform state
+`terraform.tfstate` lives on your laptop, is gitignored, and is the only record
+of what Terraform built. Losing it means Terraform no longer knows about the
+resources and cannot destroy them. Copy it somewhere off the machine after each
+apply, or move to an Azure Storage backend as a later improvement.
 
 ## What to document (into docs/phase-0-foundation/ and docs/phase-1-network/)
 - Trials: a screenshot of each with its start date.
