@@ -1,0 +1,37 @@
+Phase 2 - preflight checks, run before building anything
+Captured: 2026-11-09. Subscription ID redacted per docs/evidence-conventions.md
+
+WHY: Phase 1 lost an apply to Standard_B1s being unavailable to this
+subscription. These checks front-load the same class of failure.
+
+=== 1. VM sizes available in eastus2, no restrictions ===
+$ az vm list-skus -l eastus2 --size Standard_D2a
+Standard_D2als_v7	0
+Standard_D2as_v7	0
+restrictions = 0 means usable. D2als_v7 was already proven by the Phase 1
+test VMs; D2as_v7 (DC01, SRV01) had never been applied before this check.
+
+=== 2. Images in vms.tf resolve in eastus2 ===
+MicrosoftWindowsServer:WindowsServer:2022-datacenter-azure-edition:20348.5773.261025	ScheduledForDeprecation	2027-02-01T00:00:00+00:00
+Canonical:ubuntu-24_04-lts:server:24.04.202610250	Active
+
+NOTE: the Windows 2022 Azure Edition image is ScheduledForDeprecation on
+2027-02-01. It builds today and the lab wraps up long before that, so it
+stays. If this lab is ever rebuilt after that date, move to 2025.
+
+=== 3. Resource providers (subscription scope - admin registers these) ===
+Microsoft.Compute                Registered
+Microsoft.Network                Registered
+Microsoft.OperationalInsights    Registered
+Microsoft.Insights               NotRegistered
+Microsoft.DevTestLab             NotRegistered
+
+Microsoft.Insights is REQUIRED for the data collection rules in Step 3.
+Microsoft.DevTestLab is only needed if auto-shutdown schedules are added.
+
+=== 4. Defender for Servers plan ===
+$ az security pricing show -n VirtualMachines
+AuthorizationFailed - Microsoft.Security/pricings/read is subscription
+scope and the Terraform identity is scoped to the resource group.
+Expected, and the same least-privilege result as the Phase 0 budget read.
+Confirm Plan 2 in the portal as admin instead.

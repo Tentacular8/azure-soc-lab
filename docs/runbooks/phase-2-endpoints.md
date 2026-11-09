@@ -26,6 +26,34 @@ about $10.70 a day, so deallocate between sessions - the budget alert lags
 8-24 hours and will not catch a forgotten VM in time.
 All in the victims subnet, no public IP, reached through Bastion.
 
+## Step 0: Preflight, and one provider to register
+Checked 2026-11-09, recorded in docs/phase-2-endpoints/evidence/phase2-01-preflight.txt.
+
+Both VM sizes are available in eastus2 with no restrictions, and both images in
+vms.tf resolve. That matters because Phase 1 lost an apply to a size this
+subscription cannot use; this is the same check done before spending instead of
+after failing. The Windows 2022 Azure Edition image is ScheduledForDeprecation
+on 2027-02-01 - fine for this lab, but move to 2025 if it is ever rebuilt after
+that date.
+
+One blocker. `Microsoft.Insights` is NotRegistered, and the data collection
+rules in Step 3 cannot be created without it. Registration is a SUBSCRIPTION
+scope action, so the Terraform identity cannot do it - same situation as the
+Phase 0-1 runbook's Step 5b. Sign in as the admin account and run:
+
+    az login        # admin account, work or school
+    az provider register --namespace Microsoft.Insights
+    az provider show -n Microsoft.Insights --query registrationState -o tsv
+    az login        # back to the Terraform account before any apply
+
+Registration takes a couple of minutes and only needs doing once.
+
+Also confirm in the portal as admin, because the scoped identity cannot read it:
+Defender for Cloud > Environment settings > the subscription > Defender for
+Servers is on **Plan 2**. Plan 1 would still give Defender for Endpoint, but
+Plan 2 is what carries the 500 MB/node/day free ingestion benefit this phase's
+cost model depends on.
+
 ## Step 1: Build the three VMs
 terraform/vms.tf already defines all three. They are gated behind
 `enable_victim_vms` so Phase 1 did not build them. Turn them on:
