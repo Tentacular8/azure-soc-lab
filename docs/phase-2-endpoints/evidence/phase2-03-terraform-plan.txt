@@ -1,0 +1,351 @@
+
+Terraform used the selected providers to generate the following execution
+plan. Resource actions are indicated with the following symbols:
+  + create
+
+Terraform will perform the following actions:
+
+  # azurerm_dev_test_global_vm_shutdown_schedule.victims["DC01"] will be created
+  + resource "azurerm_dev_test_global_vm_shutdown_schedule" "victims" {
+      + daily_recurrence_time = "2300"
+      + enabled               = true
+      + id                    = (known after apply)
+      + location              = "eastus2"
+      + timezone              = "Eastern Standard Time"
+      + virtual_machine_id    = (known after apply)
+
+      + notification_settings {
+          + enabled         = false
+          + time_in_minutes = 30
+        }
+    }
+
+  # azurerm_dev_test_global_vm_shutdown_schedule.victims["SRV01"] will be created
+  + resource "azurerm_dev_test_global_vm_shutdown_schedule" "victims" {
+      + daily_recurrence_time = "2300"
+      + enabled               = true
+      + id                    = (known after apply)
+      + location              = "eastus2"
+      + timezone              = "Eastern Standard Time"
+      + virtual_machine_id    = (known after apply)
+
+      + notification_settings {
+          + enabled         = false
+          + time_in_minutes = 30
+        }
+    }
+
+  # azurerm_dev_test_global_vm_shutdown_schedule.victims["UBU01"] will be created
+  + resource "azurerm_dev_test_global_vm_shutdown_schedule" "victims" {
+      + daily_recurrence_time = "2300"
+      + enabled               = true
+      + id                    = (known after apply)
+      + location              = "eastus2"
+      + timezone              = "Eastern Standard Time"
+      + virtual_machine_id    = (known after apply)
+
+      + notification_settings {
+          + enabled         = false
+          + time_in_minutes = 30
+        }
+    }
+
+  # azurerm_linux_virtual_machine.ubu01[0] will be created
+  + resource "azurerm_linux_virtual_machine" "ubu01" {
+      + admin_username                                         = "labadmin"
+      + allow_extension_operations                             = (known after apply)
+      + bypass_platform_safety_checks_on_user_schedule_enabled = false
+      + computer_name                                          = (known after apply)
+      + disable_password_authentication                        = (known after apply)
+      + disk_controller_type                                   = (known after apply)
+      + extensions_time_budget                                 = "PT1H30M"
+      + id                                                     = (known after apply)
+      + location                                               = "eastus2"
+      + max_bid_price                                          = -1
+      + name                                                   = "UBU01"
+      + network_interface_ids                                  = (known after apply)
+      + os_managed_disk_id                                     = (known after apply)
+      + patch_assessment_mode                                  = (known after apply)
+      + patch_mode                                             = (known after apply)
+      + platform_fault_domain                                  = -1
+      + priority                                               = "Regular"
+      + private_ip_address                                     = (known after apply)
+      + private_ip_addresses                                   = (known after apply)
+      + provision_vm_agent                                     = (known after apply)
+      + public_ip_address                                      = (known after apply)
+      + public_ip_addresses                                    = (known after apply)
+      + resource_group_name                                    = "soc-lab"
+      + size                                                   = "Standard_D2als_v7"
+      + virtual_machine_id                                     = (known after apply)
+      + vm_agent_platform_updates_enabled                      = (known after apply)
+
+      + admin_ssh_key {
+          + public_key = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIAgYyZzyG3Q+JyEn5/envnp3Yhwa3YxAlzO3N6oZYJ1A soc-lab"
+          + username   = "labadmin"
+        }
+
+      + os_disk {
+          + caching                   = "ReadWrite"
+          + disk_size_gb              = (known after apply)
+          + id                        = (known after apply)
+          + name                      = (known after apply)
+          + storage_account_type      = "StandardSSD_LRS"
+          + write_accelerator_enabled = false
+        }
+
+      + source_image_reference {
+          + offer     = "ubuntu-24_04-lts"
+          + publisher = "Canonical"
+          + sku       = "server"
+          + version   = "latest"
+        }
+
+      + termination_notification (known after apply)
+    }
+
+  # azurerm_nat_gateway.lab[0] will be created
+  + resource "azurerm_nat_gateway" "lab" {
+      + id                      = (known after apply)
+      + idle_timeout_in_minutes = 4
+      + location                = "eastus2"
+      + name                    = "soc-lab-nat"
+      + resource_group_name     = "soc-lab"
+      + resource_guid           = (known after apply)
+      + sku_name                = "Standard"
+    }
+
+  # azurerm_nat_gateway_public_ip_association.lab[0] will be created
+  + resource "azurerm_nat_gateway_public_ip_association" "lab" {
+      + id                   = (known after apply)
+      + nat_gateway_id       = (known after apply)
+      + public_ip_address_id = (known after apply)
+    }
+
+  # azurerm_network_interface.dc01[0] will be created
+  + resource "azurerm_network_interface" "dc01" {
+      + accelerated_networking_enabled = false
+      + applied_dns_servers            = (known after apply)
+      + id                             = (known after apply)
+      + internal_domain_name_suffix    = (known after apply)
+      + ip_forwarding_enabled          = false
+      + location                       = "eastus2"
+      + mac_address                    = (known after apply)
+      + name                           = "dc01-nic"
+      + private_ip_address             = (known after apply)
+      + private_ip_addresses           = (known after apply)
+      + resource_group_name            = "soc-lab"
+      + virtual_machine_id             = (known after apply)
+
+      + ip_configuration {
+          + gateway_load_balancer_frontend_ip_configuration_id = (known after apply)
+          + name                                               = "internal"
+          + primary                                            = (known after apply)
+          + private_ip_address                                 = "10.30.20.10"
+          + private_ip_address_allocation                      = "Static"
+          + private_ip_address_version                         = "IPv4"
+          + subnet_id                                          = "/subscriptions/<SUBSCRIPTION-ID-REDACTED>/resourceGroups/soc-lab/providers/Microsoft.Network/virtualNetworks/soc-lab-vnet/subnets/victims"
+        }
+    }
+
+  # azurerm_network_interface.srv01[0] will be created
+  + resource "azurerm_network_interface" "srv01" {
+      + accelerated_networking_enabled = false
+      + applied_dns_servers            = (known after apply)
+      + id                             = (known after apply)
+      + internal_domain_name_suffix    = (known after apply)
+      + ip_forwarding_enabled          = false
+      + location                       = "eastus2"
+      + mac_address                    = (known after apply)
+      + name                           = "srv01-nic"
+      + private_ip_address             = (known after apply)
+      + private_ip_addresses           = (known after apply)
+      + resource_group_name            = "soc-lab"
+      + virtual_machine_id             = (known after apply)
+
+      + ip_configuration {
+          + gateway_load_balancer_frontend_ip_configuration_id = (known after apply)
+          + name                                               = "internal"
+          + primary                                            = (known after apply)
+          + private_ip_address                                 = (known after apply)
+          + private_ip_address_allocation                      = "Dynamic"
+          + private_ip_address_version                         = "IPv4"
+          + subnet_id                                          = "/subscriptions/<SUBSCRIPTION-ID-REDACTED>/resourceGroups/soc-lab/providers/Microsoft.Network/virtualNetworks/soc-lab-vnet/subnets/victims"
+        }
+    }
+
+  # azurerm_network_interface.ubu01[0] will be created
+  + resource "azurerm_network_interface" "ubu01" {
+      + accelerated_networking_enabled = false
+      + applied_dns_servers            = (known after apply)
+      + id                             = (known after apply)
+      + internal_domain_name_suffix    = (known after apply)
+      + ip_forwarding_enabled          = false
+      + location                       = "eastus2"
+      + mac_address                    = (known after apply)
+      + name                           = "ubu01-nic"
+      + private_ip_address             = (known after apply)
+      + private_ip_addresses           = (known after apply)
+      + resource_group_name            = "soc-lab"
+      + virtual_machine_id             = (known after apply)
+
+      + ip_configuration {
+          + gateway_load_balancer_frontend_ip_configuration_id = (known after apply)
+          + name                                               = "internal"
+          + primary                                            = (known after apply)
+          + private_ip_address                                 = (known after apply)
+          + private_ip_address_allocation                      = "Dynamic"
+          + private_ip_address_version                         = "IPv4"
+          + subnet_id                                          = "/subscriptions/<SUBSCRIPTION-ID-REDACTED>/resourceGroups/soc-lab/providers/Microsoft.Network/virtualNetworks/soc-lab-vnet/subnets/victims"
+        }
+    }
+
+  # azurerm_public_ip.nat[0] will be created
+  + resource "azurerm_public_ip" "nat" {
+      + allocation_method       = "Static"
+      + ddos_protection_mode    = "VirtualNetworkInherited"
+      + fqdn                    = (known after apply)
+      + id                      = (known after apply)
+      + idle_timeout_in_minutes = 4
+      + ip_address              = (known after apply)
+      + ip_version              = "IPv4"
+      + location                = "eastus2"
+      + name                    = "soc-lab-nat-pip"
+      + resource_group_name     = "soc-lab"
+      + sku                     = "Standard"
+      + sku_tier                = "Regional"
+    }
+
+  # azurerm_subnet_nat_gateway_association.lab["attack"] will be created
+  + resource "azurerm_subnet_nat_gateway_association" "lab" {
+      + id             = (known after apply)
+      + nat_gateway_id = (known after apply)
+      + subnet_id      = "/subscriptions/<SUBSCRIPTION-ID-REDACTED>/resourceGroups/soc-lab/providers/Microsoft.Network/virtualNetworks/soc-lab-vnet/subnets/attack"
+    }
+
+  # azurerm_subnet_nat_gateway_association.lab["ot"] will be created
+  + resource "azurerm_subnet_nat_gateway_association" "lab" {
+      + id             = (known after apply)
+      + nat_gateway_id = (known after apply)
+      + subnet_id      = "/subscriptions/<SUBSCRIPTION-ID-REDACTED>/resourceGroups/soc-lab/providers/Microsoft.Network/virtualNetworks/soc-lab-vnet/subnets/ot"
+    }
+
+  # azurerm_subnet_nat_gateway_association.lab["soc"] will be created
+  + resource "azurerm_subnet_nat_gateway_association" "lab" {
+      + id             = (known after apply)
+      + nat_gateway_id = (known after apply)
+      + subnet_id      = "/subscriptions/<SUBSCRIPTION-ID-REDACTED>/resourceGroups/soc-lab/providers/Microsoft.Network/virtualNetworks/soc-lab-vnet/subnets/soc"
+    }
+
+  # azurerm_subnet_nat_gateway_association.lab["victims"] will be created
+  + resource "azurerm_subnet_nat_gateway_association" "lab" {
+      + id             = (known after apply)
+      + nat_gateway_id = (known after apply)
+      + subnet_id      = "/subscriptions/<SUBSCRIPTION-ID-REDACTED>/resourceGroups/soc-lab/providers/Microsoft.Network/virtualNetworks/soc-lab-vnet/subnets/victims"
+    }
+
+  # azurerm_windows_virtual_machine.dc01[0] will be created
+  + resource "azurerm_windows_virtual_machine" "dc01" {
+      + admin_password                                         = (sensitive value)
+      + admin_username                                         = "labadmin"
+      + allow_extension_operations                             = (known after apply)
+      + automatic_updates_enabled                              = (known after apply)
+      + bypass_platform_safety_checks_on_user_schedule_enabled = false
+      + computer_name                                          = (known after apply)
+      + disk_controller_type                                   = (known after apply)
+      + enable_automatic_updates                               = (known after apply)
+      + extensions_time_budget                                 = "PT1H30M"
+      + hotpatching_enabled                                    = (known after apply)
+      + id                                                     = (known after apply)
+      + location                                               = "eastus2"
+      + max_bid_price                                          = -1
+      + name                                                   = "DC01"
+      + network_interface_ids                                  = (known after apply)
+      + os_managed_disk_id                                     = (known after apply)
+      + patch_assessment_mode                                  = (known after apply)
+      + patch_mode                                             = (known after apply)
+      + platform_fault_domain                                  = -1
+      + priority                                               = "Regular"
+      + private_ip_address                                     = (known after apply)
+      + private_ip_addresses                                   = (known after apply)
+      + provision_vm_agent                                     = (known after apply)
+      + public_ip_address                                      = (known after apply)
+      + public_ip_addresses                                    = (known after apply)
+      + resource_group_name                                    = "soc-lab"
+      + size                                                   = "Standard_D2as_v7"
+      + virtual_machine_id                                     = (known after apply)
+      + vm_agent_platform_updates_enabled                      = (known after apply)
+
+      + os_disk {
+          + caching                   = "ReadWrite"
+          + disk_size_gb              = (known after apply)
+          + id                        = (known after apply)
+          + name                      = (known after apply)
+          + storage_account_type      = "StandardSSD_LRS"
+          + write_accelerator_enabled = false
+        }
+
+      + source_image_reference {
+          + offer     = "WindowsServer"
+          + publisher = "MicrosoftWindowsServer"
+          + sku       = "2022-datacenter-azure-edition"
+          + version   = "latest"
+        }
+
+      + termination_notification (known after apply)
+    }
+
+  # azurerm_windows_virtual_machine.srv01[0] will be created
+  + resource "azurerm_windows_virtual_machine" "srv01" {
+      + admin_password                                         = (sensitive value)
+      + admin_username                                         = "labadmin"
+      + allow_extension_operations                             = (known after apply)
+      + automatic_updates_enabled                              = (known after apply)
+      + bypass_platform_safety_checks_on_user_schedule_enabled = false
+      + computer_name                                          = (known after apply)
+      + disk_controller_type                                   = (known after apply)
+      + enable_automatic_updates                               = (known after apply)
+      + extensions_time_budget                                 = "PT1H30M"
+      + hotpatching_enabled                                    = (known after apply)
+      + id                                                     = (known after apply)
+      + location                                               = "eastus2"
+      + max_bid_price                                          = -1
+      + name                                                   = "SRV01"
+      + network_interface_ids                                  = (known after apply)
+      + os_managed_disk_id                                     = (known after apply)
+      + patch_assessment_mode                                  = (known after apply)
+      + patch_mode                                             = (known after apply)
+      + platform_fault_domain                                  = -1
+      + priority                                               = "Regular"
+      + private_ip_address                                     = (known after apply)
+      + private_ip_addresses                                   = (known after apply)
+      + provision_vm_agent                                     = (known after apply)
+      + public_ip_address                                      = (known after apply)
+      + public_ip_addresses                                    = (known after apply)
+      + resource_group_name                                    = "soc-lab"
+      + size                                                   = "Standard_D2as_v7"
+      + virtual_machine_id                                     = (known after apply)
+      + vm_agent_platform_updates_enabled                      = (known after apply)
+
+      + os_disk {
+          + caching                   = "ReadWrite"
+          + disk_size_gb              = (known after apply)
+          + id                        = (known after apply)
+          + name                      = (known after apply)
+          + storage_account_type      = "StandardSSD_LRS"
+          + write_accelerator_enabled = false
+        }
+
+      + source_image_reference {
+          + offer     = "WindowsServer"
+          + publisher = "MicrosoftWindowsServer"
+          + sku       = "2022-datacenter-azure-edition"
+          + version   = "latest"
+        }
+
+      + termination_notification (known after apply)
+    }
+
+Plan: 16 to add, 0 to change, 0 to destroy.
+
+Changes to Outputs:
+  + auto_shutdown         = "2300 Eastern Standard Time daily, for: DC01, SRV01, UBU01. Notification: off"
