@@ -66,6 +66,33 @@ Confirm all three have a private IP and no public IP. Deallocate them whenever
 the session ends: `az vm deallocate` — shutting down inside the guest OS does not
 stop billing.
 
+## GAP FOUND 2026-11-09: nothing sets DNS for the domain
+Step 2 joins SRV01 to soclab.local. That cannot work as written. A domain join
+is a DNS operation first: SRV01 has to resolve the domain's SRV records, which
+only DC01 can answer once it is a domain controller. Out of the box every VM in
+the VNet uses Azure-provided DNS (168.63.129.16), which knows nothing about
+soclab.local, so the join fails with a "domain could not be contacted" error
+that looks like a network problem and is not one.
+
+Nothing in terraform/ sets DNS, and nothing in this runbook mentions it. Two
+things are needed before Step 2.2:
+
+1. DC01 on a STATIC private IP. Not because deallocation would move it - a
+   dynamic address is held by the NIC and survives stop/start, released only
+   when the NIC is deleted - but because the VNet DNS setting has to point at a
+   fixed, known address, and "whatever Azure picked" is a poor thing to write
+   into infrastructure.
+2. The VNet's DNS servers set to DC01's address, so every VM in the lab asks
+   DC01 first. Azure VMs pick up a changed VNet DNS setting on their next DHCP
+   lease renewal, so the Windows VMs want a reboot (or `ipconfig /renew`) after
+   it changes.
+
+A domain controller also wants its own NIC pointing at itself. Promotion sets
+that locally during dcpromo.
+
+Decide this before building: changing a NIC's IP allocation afterwards means
+recreating the VM.
+
 ## Step 2: Build a small Active Directory
 Standalone machines give thin telemetry and the Phase 3 attacks do not work on
 them, so build a real domain.
