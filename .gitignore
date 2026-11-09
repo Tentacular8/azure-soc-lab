@@ -6,6 +6,10 @@
 crash.log
 *.tfvars
 !*.tfvars.example
+# Saved plan files (`terraform plan -out=...`) embed every variable VALUE,
+# win_admin_password included, in cleartext. Treat them like tfvars.
+*.tfplan
+*.tfplan.*
 
 # Secrets and keys
 *.pem

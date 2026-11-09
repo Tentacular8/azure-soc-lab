@@ -1,0 +1,45 @@
+Phase 1 - teardown of the segmentation test VMs
+Captured: 2026-11-09 13:00 local (18:00Z)
+Subscription ID, tenant ID and sign-in redacted per docs/evidence-conventions.md
+
+=== terraform plan (read before applying) ===
+  # azurerm_linux_virtual_machine.test["attack"] will be destroyed
+  # azurerm_linux_virtual_machine.test["soc"] will be destroyed
+  # azurerm_network_interface.test["attack"] will be destroyed
+  # azurerm_network_interface.test["soc"] will be destroyed
+  Plan: 0 to add, 0 to change, 4 to destroy.
+
+=== terraform apply teardown.tfplan ===
+  azurerm_linux_virtual_machine.test["soc"]: Destruction complete after 32s
+  azurerm_linux_virtual_machine.test["attack"]: Destruction complete after 33s
+  azurerm_network_interface.test["attack"]: Destruction complete after 11s
+  azurerm_network_interface.test["soc"]: Destruction complete after 22s
+  Apply complete! Resources: 0 added, 0 changed, 4 destroyed.
+  segmentation_test_ips = {}
+
+=== nothing compute left (an orphaned disk would still bill) ===
+$ az vm list -g SOC-Lab -o tsv --query "[].name"
+(empty)
+$ az disk list -g SOC-Lab -o tsv --query "[].name"
+(empty)
+$ az network nic list -g SOC-Lab -o tsv --query "[].name"
+(empty)
+
+=== Phase 1 network untouched ===
+$ az resource list -g SOC-Lab -o tsv --query "[].{n:name,t:type}"
+Microsoft.Network/bastionHosts	soc-lab-bastion
+Microsoft.Network/networkSecurityGroups	nsg-soc
+Microsoft.Network/networkSecurityGroups	nsg-attack
+Microsoft.Network/networkSecurityGroups	nsg-ot
+Microsoft.Network/networkSecurityGroups	nsg-victims
+Microsoft.Network/virtualNetworks	soc-lab-vnet
+Microsoft.OperationalInsights/workspaces	Sentinel-Logging
+
+$ az network vnet list -g SOC-Lab -o tsv --query "[].{n:name,p:provisioningState}"
+soc-lab-vnet	Succeeded
+
+$ az network vnet subnet list -g SOC-Lab --vnet-name soc-lab-vnet (subnet -> NSG)
+victims	/subscriptions/<SUBSCRIPTION-ID-REDACTED>/resourceGroups/soc-lab/providers/Microsoft.Network/networkSecurityGroups/nsg-victims
+ot	/subscriptions/<SUBSCRIPTION-ID-REDACTED>/resourceGroups/soc-lab/providers/Microsoft.Network/networkSecurityGroups/nsg-ot
+attack	/subscriptions/<SUBSCRIPTION-ID-REDACTED>/resourceGroups/soc-lab/providers/Microsoft.Network/networkSecurityGroups/nsg-attack
+soc	/subscriptions/<SUBSCRIPTION-ID-REDACTED>/resourceGroups/soc-lab/providers/Microsoft.Network/networkSecurityGroups/nsg-soc

@@ -37,9 +37,38 @@ documented by Microsoft; `var.bastion_source_prefix` defaults to 168.63.129.16
 with `AzureLoadBalancer` and then `VirtualNetwork` as fallbacks. Whatever the
 first connection needs, record it.
 
+## Teardown of the test pair
+Destroyed 2026-11-09 at 13:00 local (18:00:51Z, per the Azure activity log).
+`terraform apply` with no flag — `enable_segmentation_test` defaults to false,
+so dropping the flag is what plans the destroy. The plan was read before it ran
+and was exactly four objects: the two VMs and their two NICs. Nothing else in
+the phase was touched.
+
+`terraform destroy` is the wrong command here and the runbook now says so.
+It does not read the flags; it targets everything in state, which is the whole
+Phase 1 network with Bastion in it. The resource-group data source protects the
+Sentinel workspace from that mistake but not the network.
+
+Verified empty afterwards, because a deleted VM can leave an orphaned OS disk
+behind and an orphaned disk keeps billing:
+
+| Check | Result |
+| --- | --- |
+| `az vm list -g SOC-Lab` | empty |
+| `az disk list -g SOC-Lab` | empty |
+| `az network nic list -g SOC-Lab` | empty |
+| `az resource list -g SOC-Lab` | 7 objects: VNet, 4 NSGs, Bastion, Sentinel-Logging |
+| VNet provisioning state | `Succeeded`, all four subnets still NSG-associated |
+
+One hygiene fix came out of this. `terraform plan -out=<file>` writes every
+variable VALUE into the plan file in cleartext, `win_admin_password` included,
+and `.gitignore` was not catching `*.tfplan`. It is now, and the history was
+checked: no plan file or tfvars has ever been committed.
+
 ## Actual cost
 Expected ~$0 (Bastion Developer is free, no VMs in this phase). The NAT gateway
 bills hourly whenever it is on.
 
 | Date | What | Cost |
 | --- | --- | --- |
+| 2026-11-09 | test-soc + test-attack, 2 x `Standard_D2als_v7` Linux, up ~1h45m (11:15-13:00 local) | ~$0.28 compute, computed from $0.0804/VM-hour. Not yet confirmed against the billing portal, which lags 8-24 hours |

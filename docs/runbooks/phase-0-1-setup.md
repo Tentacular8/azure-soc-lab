@@ -176,12 +176,35 @@ as soon as the test is captured.
 2. `terraform output segmentation_test_ips` — note both private IPs.
 3. Bastion into `test-attack`. That connection succeeding is the POSITIVE test:
    rule 100 works, and it is the first live proof of var.bastion_source_prefix.
-4. From `test-attack`: `nc -vz <test-soc ip> 22`. It must TIME OUT. That is the
-   NEGATIVE test and a timeout is a pass — without deny-vnet-inbound at 4000 the
-   built-in AllowVnetInBound at 65000 would let it through.
-5. Repeat in reverse from `test-soc` to `test-attack`.
-6. Screenshot both results into docs/phase-1-network/evidence/.
-7. `terraform apply` — no flag, which destroys the two test VMs.
+4. From `test-attack`, probe the soc VM's SSH port. Do NOT reach for `nc`: the
+   Ubuntu minimal image does not ship netcat, and `command not found` is not a
+   test result. Bash can open the socket itself:
+
+       timeout 5 bash -c "cat < /dev/null > /dev/tcp/<test-soc ip>/22"; echo "exit: $?"
+
+   It must HANG for the full five seconds and then exit non-zero. That is the
+   NEGATIVE test and the hang is the pass — without deny-vnet-inbound at 4000
+   the built-in AllowVnetInBound at 65000 would let it straight through.
+
+   Read the failure mode carefully. A hang means packets were dropped, which is
+   what an NSG deny does. An instant "connection refused" would mean the packets
+   ARRIVED and nothing was listening — a working path and a broken test.
+5. Repeat in reverse from `test-soc` to `test-attack`. Both directions matter:
+   soc → attack has no allow rule either, so if only one side is blocked the
+   rules are not doing what the diagram claims. Bastion Developer takes one VM
+   at a time, so disconnect before switching.
+6. Screenshot both Bastion connections and both blocked probes with their exit
+   codes into docs/phase-1-network/evidence/.
+7. `terraform apply` — no flag. The flag defaults to false, so dropping it is
+   what plans the destroy; it removes the two VMs and their two NICs and nothing
+   else. Run it from `terraform/` — anywhere else there is no configuration for
+   Terraform to compare the state against, which is the likely explanation if
+   apply tells you to use `terraform destroy` instead. Do NOT use
+   `terraform destroy`: it targets everything in state, which is the whole
+   Phase 1 network, Bastion included.
+8. Confirm the money stopped: `az vm list -g SOC-Lab -o tsv` and
+   `az disk list -g SOC-Lab -o tsv` must both come back empty. Deleting a VM can
+   leave an orphaned OS disk behind, and an orphaned disk still bills.
 
 If step 3 fails, the Bastion source address is wrong rather than the lab: widen
 `var.bastion_source_prefix` (try "AzureLoadBalancer", then "VirtualNetwork" as a
