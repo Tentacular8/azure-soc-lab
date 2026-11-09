@@ -30,6 +30,14 @@ locals {
 }
 
 # --- DC01: Windows Server (domain controller) ---
+# DC01's address is STATIC, unlike every other NIC in the lab. Once DC01 is a
+# domain controller it is also the DNS server for soclab.local, and the VNet's
+# dns_servers setting has to name a fixed address. Pointing infrastructure at
+# "whatever Azure handed out" is the thing to avoid here.
+#
+# Not a deallocation concern: a dynamic private address is held by the NIC and
+# released only when the NIC is deleted, moved to another subnet, or switched
+# to static - stopping the VM does not move it. See docs/deviations.md item 13.
 resource "azurerm_network_interface" "dc01" {
   count               = local.victim_count
   name                = "dc01-nic"
@@ -38,7 +46,8 @@ resource "azurerm_network_interface" "dc01" {
   ip_configuration {
     name                          = "internal"
     subnet_id                     = azurerm_subnet.lab["victims"].id
-    private_ip_address_allocation = "Dynamic"
+    private_ip_address_allocation = "Static"
+    private_ip_address            = var.dc01_private_ip
   }
 }
 

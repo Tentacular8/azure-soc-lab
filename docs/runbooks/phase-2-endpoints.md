@@ -43,10 +43,19 @@ Phase 0-1 runbook's Step 5b. Sign in as the admin account and run:
 
     az login        # admin account, work or school
     az provider register --namespace Microsoft.Insights
+    az provider register --namespace Microsoft.DevTestLab
     az provider show -n Microsoft.Insights --query registrationState -o tsv
+    az provider show -n Microsoft.DevTestLab --query registrationState -o tsv
     az login        # back to the Terraform account before any apply
 
 Registration takes a couple of minutes and only needs doing once.
+
+Two namespaces, and they are not the same thing despite the similar look -
+`Microsoft.Insights` is Azure Monitor, which owns data collection rules, while
+`Microsoft.SecurityInsights` (registered back in Phase 0) is Sentinel.
+`Microsoft.DevTestLab` owns the auto-shutdown schedules in shutdown.tf, which
+are ON by default; without it the Step 1 apply fails with "provider not
+registered" after some of the VMs already exist.
 
 Also confirm in the portal as admin, because the scoped identity cannot read it:
 Defender for Cloud > Environment settings > the subscription > Defender for
@@ -66,32 +75,43 @@ Confirm all three have a private IP and no public IP. Deallocate them whenever
 the session ends: `az vm deallocate` — shutting down inside the guest OS does not
 stop billing.
 
-## GAP FOUND 2026-11-09: nothing sets DNS for the domain
-Step 2 joins SRV01 to soclab.local. That cannot work as written. A domain join
-is a DNS operation first: SRV01 has to resolve the domain's SRV records, which
-only DC01 can answer once it is a domain controller. Out of the box every VM in
-the VNet uses Azure-provided DNS (168.63.129.16), which knows nothing about
-soclab.local, so the join fails with a "domain could not be contacted" error
-that looks like a network problem and is not one.
+## DNS, and why Step 2 has an extra apply in the middle
+Found and fixed 2026-11-09. Step 2 joins SRV01 to soclab.local, and a domain
+join is a DNS operation first: SRV01 has to resolve the domain's SRV records,
+which only DC01 can answer once promoted. Every VM in the VNet uses
+Azure-provided DNS by default, which has never heard of soclab.local, so the
+join would have failed with "domain could not be contacted" - an error that
+reads like a network fault immediately after a phase spent proving the network
+blocks things.
 
-Nothing in terraform/ sets DNS, and nothing in this runbook mentions it. Two
-things are needed before Step 2.2:
+Two changes in terraform/:
 
-1. DC01 on a STATIC private IP. Not because deallocation would move it - a
-   dynamic address is held by the NIC and survives stop/start, released only
-   when the NIC is deleted - but because the VNet DNS setting has to point at a
-   fixed, known address, and "whatever Azure picked" is a poor thing to write
-   into infrastructure.
-2. The VNet's DNS servers set to DC01's address, so every VM in the lab asks
-   DC01 first. Azure VMs pick up a changed VNet DNS setting on their next DHCP
-   lease renewal, so the Windows VMs want a reboot (or `ipconfig /renew`) after
-   it changes.
+- DC01 has a STATIC private address, `var.dc01_private_ip` (10.30.20.10). It is
+  the lab's DNS server once promoted, and the VNet setting has to name a fixed
+  address. Changing it after DC01 exists recreates the VM, so it is decided now.
+- `var.enable_domain_dns` points the VNet's DNS at that address. It defaults to
+  OFF and must stay off during the build.
 
-A domain controller also wants its own NIC pointing at itself. Promotion sets
-that locally during dcpromo.
+ORDER MATTERS, which is why this is a flag and not just always on. Point the
+VNet at DC01 before DC01 is promoted and DC01 is asking itself for name
+resolution while it is not yet a DNS server: no Windows Update, no agent
+enrollment, and a failure that again looks like the network. The sequence is:
 
-Decide this before building: changing a NIC's IP allocation afterwards means
-recreating the VM.
+1. Build with Azure DNS (Step 1, flag off).
+2. Promote DC01 (Step 2.1). dcpromo installs the DNS role and points DC01 at
+   itself.
+3. Flip the flag:
+
+       terraform apply -var="enable_victim_vms=true"                        -var="enable_nat_gateway=true"                        -var="enable_domain_dns=true"
+
+   Verified as an in-place VNet update, not a rebuild - nothing is destroyed.
+4. Reboot SRV01 and UBU01. Azure VMs pick up a changed VNet DNS setting on
+   their next DHCP lease renewal, not immediately (`ipconfig /renew` also does
+   it).
+5. Then join SRV01 (Step 2.2).
+
+Keep `-var="enable_domain_dns=true"` on every later apply in this phase, or the
+next one will quietly point the lab back at Azure DNS and break the domain.
 
 ## Step 2: Build a small Active Directory
 Standalone machines give thin telemetry and the Phase 3 attacks do not work on

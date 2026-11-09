@@ -180,6 +180,40 @@ unaffected. Lower number wins in Azure, so they are evaluated before 4000 and
 still match. Only Azure's own built-ins at 65000 and 65001 are shadowed, which
 is what the rule was written to do.
 
+## 13. DC01 has a static private IP; the VNet has a DNS flag
+
+Not in the Blueprint, which never mentions DNS. Without it the Phase 2 domain
+join cannot work: a join resolves the domain's SRV records first, and only a
+promoted DC01 can answer for soclab.local.
+
+`var.dc01_private_ip` (10.30.20.10) fixes DC01's address so the VNet setting
+has something stable to name. `var.enable_domain_dns` is separate and off by
+default because of ordering - a DC pointed at itself before promotion cannot
+resolve anything, so the flag goes on after dcpromo, not before.
+
+An assumption worth recording because it was nearly written down as fact:
+deallocating a VM does NOT move its dynamic private address. Microsoft's
+private IP documentation lists the release conditions as the NIC being deleted,
+moved to another subnet, or switched to static. Stop/deallocate is not among
+them. DC01 is static for the sake of the DNS setting, not to survive a stop.
+
+## 14. Auto-shutdown schedules (an addition)
+
+Not in the Blueprint. Three VMs left running are about $10.70 a day, and the
+budget alert cannot catch that - Cost Management lags 8-24 hours, so a weekend
+is gone before the mail arrives.
+
+`shutdown.tf` adds Azure auto-shutdown at 23:00 Eastern. It deallocates, which
+is the only thing that stops compute billing; a guest-OS shutdown does not.
+
+`var.enable_auto_shutdown` DEFAULTS TO TRUE, which is the opposite of every
+other flag in this lab. The asymmetry is the point: the other flags default off
+because switching them on costs money, and this one defaults on because
+switching it off costs money. It needs `Microsoft.DevTestLab` registered.
+
+Storage is unaffected - roughly $24/month for the three disks whether they run
+or not. Only destroying the VMs removes that.
+
 ## Still open
 
 - **How many VMs the lab has.** The Blueprint says "only four VMs bill by the

@@ -63,7 +63,9 @@ variable "enable_victim_vms" {
     Phase 1 apply builds only the network, which is what the Phase 1 plan
     promises. Turn it on for Phase 2:
       terraform apply -var="enable_victim_vms=true"
-    Roughly $0.21/hour while running. Deallocate between sessions.
+    About $0.45/hour for all three while running - two Windows D2as_v7 at
+    $0.1830 and one Linux D2als_v7 at $0.0804 - which is roughly $10.70 a day
+    left on. Deallocate between sessions; `enable_auto_shutdown` is the net.
   DESC
   type        = bool
   default     = false
@@ -74,8 +76,73 @@ variable "enable_segmentation_test" {
     Build the two throwaway Phase 1 test VMs (test-soc, test-attack) that prove
     the NSG rules. Off by default; turn on for the test, then off again:
       terraform apply -var="enable_segmentation_test=true"
-    Standard_B1s, which the free account covers for 12 months.
+    Standard_D2als_v7, about $0.16/hour for the pair. The Blueprint's B1s would
+    have been covered by the free account, but the B-series is not available to
+    this subscription at all - see docs/deviations.md item 11.
   DESC
   type        = bool
   default     = false
+}
+
+variable "dc01_private_ip" {
+  description = <<-DESC
+    Static private address for DC01, which is also the lab's DNS server once it
+    is promoted. Must sit inside the victims subnet (10.30.20.0/24) and outside
+    the five addresses Azure reserves in every subnet (.0-.3 and .255).
+    Changing this after DC01 exists forces the VM to be recreated.
+  DESC
+  type        = string
+  default     = "10.30.20.10"
+}
+
+variable "enable_domain_dns" {
+  description = <<-DESC
+    Point the VNet's DNS at DC01 so the lab can resolve soclab.local. Leave off
+    while building: until DC01 is promoted it is not a DNS server, and a VM
+    pointed at a DNS server that does not answer cannot reach Windows Update or
+    enroll its agents. Turn on AFTER promoting DC01, then reboot the members so
+    they pick the setting up on their next DHCP lease.
+  DESC
+  type        = bool
+  default     = false
+}
+
+variable "enable_auto_shutdown" {
+  description = <<-DESC
+    Azure auto-shutdown schedules on the victim VMs. DEFAULTS TO ON, unlike
+    every other flag here, and the asymmetry is deliberate: the other flags
+    default to off because turning them on costs money, and this one defaults
+    to on because turning it off costs money. A VM forgotten over a weekend is
+    about $32, and the budget alert lags 8-24 hours so it cannot catch it.
+
+    Auto-shutdown deallocates, which is what actually stops compute billing -
+    shutting down inside the guest OS does not.
+
+    Needs the Microsoft.DevTestLab resource provider registered (admin, once):
+      az provider register --namespace Microsoft.DevTestLab
+  DESC
+  type        = bool
+  default     = true
+}
+
+variable "auto_shutdown_time" {
+  description = "Auto-shutdown time, 24-hour HHmm in auto_shutdown_timezone."
+  type        = string
+  default     = "2300"
+}
+
+variable "auto_shutdown_timezone" {
+  description = "Windows timezone name for the shutdown schedule, e.g. \"Eastern Standard Time\"."
+  type        = string
+  default     = "Eastern Standard Time"
+}
+
+variable "auto_shutdown_notification_email" {
+  description = <<-DESC
+    Optional address to warn before auto-shutdown. Empty disables the
+    notification entirely - the shutdown still happens. Set it if you want the
+    chance to postpone while you are still working.
+  DESC
+  type        = string
+  default     = ""
 }

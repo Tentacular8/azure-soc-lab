@@ -18,11 +18,27 @@ data "azurerm_resource_group" "lab" {
   name = var.rg_name
 }
 
+# DNS: empty means Azure-provided DNS (168.63.129.16), which is what every VM
+# gets by default and knows nothing about soclab.local. A domain join is a DNS
+# operation first, so SRV01 cannot join until the VNet asks DC01 instead.
+#
+# WHY THIS IS A SEPARATE FLAG rather than just always pointing at DC01: order.
+# Set DNS to DC01 before DC01 is promoted and DC01 points at itself for name
+# resolution while it is not yet a DNS server - so it cannot reach Windows
+# Update, the agents cannot enroll, and the failure looks like a network fault.
+# The sequence is: build with Azure DNS (this off), promote DC01 (dcpromo
+# installs the DNS role and points DC01 at itself), then flip this on.
+#
+#   terraform apply -var="enable_victim_vms=true" -var="enable_nat_gateway=true" #                   -var="enable_domain_dns=true"
+#
+# Azure VMs pick up a changed VNet DNS setting on the next DHCP lease renewal,
+# so reboot the members (or `ipconfig /renew`) after this changes.
 resource "azurerm_virtual_network" "lab" {
   name                = "soc-lab-vnet"
   resource_group_name = data.azurerm_resource_group.lab.name
   location            = var.location
   address_space       = [var.vnet_cidr]
+  dns_servers         = var.enable_domain_dns ? [var.dc01_private_ip] : []
 }
 
 resource "azurerm_subnet" "lab" {
