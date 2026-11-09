@@ -140,6 +140,46 @@ The test VMs also lose their free-tier justification: the free account covers
 1-vCPU size in what remains, so they are 2 vCPU and cost about 16 cents for an
 hour's testing.
 
+## 12. Azure's warning on `deny-vnet-inbound` is accepted deliberately
+
+The portal shows a warning icon on rule 4000 with two messages:
+
+> This rule denies traffic from AzureLoadBalancer and may affect virtual
+> machine connectivity...
+
+> This rule denies virtual network access...
+
+Both are accurate descriptions of what the rule does, and both are accepted.
+
+The second one is the entire point of the phase. Denying virtual network
+access is the control; Azure has no way to know it was asked for.
+
+The first one is the interesting half, and it corrected a wrong comment in
+nsg.tf. Microsoft's service-tag reference defines `VirtualNetwork` to include
+"the virtual IP address of the host" - 168.63.129.16, the same address the
+`AzureLoadBalancer` tag resolves to. The deny at 4000 therefore does cover the
+platform address, and sits above `AllowAzureLoadBalancerInBound` at 65001.
+nsg.tf had claimed the opposite.
+
+It changes nothing in practice here:
+
+- Bastion connects because rule 100 allows 22/3389 from that address first.
+  Proven live in phase1-04 and phase1-05, not assumed.
+- Health probes are the other inbound use of the address and this lab has no
+  load balancer. Microsoft's note on the tag says plainly: "If you're not
+  using Azure Load Balancer, you can override this rule."
+- DNS, DHCP, IMDS and the guest agent are VM-initiated. NSGs are stateful, so
+  the replies ride the outbound flow and never meet an inbound rule.
+
+Add a load balancer later and its probes will be denied. The fix then is an
+allow from the `AzureLoadBalancer` tag at a priority below 4000, not a weaker
+deny.
+
+Worth noting what the warning does NOT mean: the allows at 100-220 are
+unaffected. Lower number wins in Azure, so they are evaluated before 4000 and
+still match. Only Azure's own built-ins at 65000 and 65001 are shadowed, which
+is what the rule was written to do.
+
 ## Still open
 
 - **How many VMs the lab has.** The Blueprint says "only four VMs bill by the

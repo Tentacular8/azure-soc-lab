@@ -88,10 +88,31 @@ resource "azurerm_network_security_rule" "lateral" {
 }
 
 # 4000 - everything else inside the VNet is denied. This overrides the built-in
-# AllowVnetInBound (65000) and is what blocks attack -> soc. Platform traffic
-# (168.63.129.16, AzureLoadBalancer health probes) is not part of the
-# VirtualNetwork tag, so it is unaffected; outbound is left alone so agents can
-# reach Azure through the NAT gateway.
+# AllowVnetInBound (65000) and is what blocks attack -> soc. Outbound is left
+# alone so agents can reach Azure through the NAT gateway.
+#
+# CORRECTED 2026-11-09. This comment used to claim that platform traffic from
+# 168.63.129.16 "is not part of the VirtualNetwork tag, so it is unaffected".
+# That is wrong. Microsoft's service-tag reference defines VirtualNetwork as
+# the VNet address space, connected on-prem space, peered VNets, UDR prefixes
+# AND "the virtual IP address of the host" - which is 168.63.129.16, the same
+# address the AzureLoadBalancer tag resolves to. So this deny DOES cover the
+# platform address, and because 4000 < 65001 it shadows the built-in
+# AllowAzureLoadBalancerInBound. The portal flags exactly this.
+#
+# Why the lab is still correct:
+#   - Bastion works because rule 100 allows 22/3389 from that address at a
+#     higher priority. Proven live, phase1-04 and phase1-05.
+#   - Health probes are the other inbound use of that address, and this lab has
+#     no load balancer. Microsoft's own note on the tag: "If you're not using
+#     Azure Load Balancer, you can override this rule."
+#   - Everything else the host IP serves (DNS, DHCP, IMDS, agent heartbeat) is
+#     started BY the VM. NSGs are stateful, so the replies come back on the
+#     outbound flow and never evaluate against an inbound rule.
+#
+# IF A LOAD BALANCER IS EVER ADDED to this lab, its probes will be denied here.
+# Fix it with an allow from the AzureLoadBalancer tag below 4000, not by
+# weakening this rule.
 resource "azurerm_network_security_rule" "deny_vnet_inbound" {
   for_each                    = toset(local.nsg_subnets)
   name                        = "deny-vnet-inbound"
