@@ -14,7 +14,7 @@ Written after the build. Every row is a claim with a file behind it in
 | Blocked subnet-to-subnet (soc -> attack) | times out | hung the full 5s, `exit: 124`, 2026-11-09 17:56 UTC | phase1-05-soc-to-attack-blocked.png | yes |
 | No lab VM has a public IP | none listed | no `publicIPAddresses` object in the group at all, so there is nothing to misconfigure | phase1-06-test-vm-teardown.txt | yes |
 | Subnets show default outbound access disabled | disabled | the VMs could not reach changelogs.ubuntu.com: `Failed to connect ... Check your Internet connection`. `default_outbound_access_enabled = false` and no NAT gateway means no egress | phase1-04, phase1-05 | yes |
-| Effective NSG rules on `soc` | deny 4000 present, evaluated after the allows | not captured - the portal view was not screenshotted before the test VMs were destroyed | | not yet |
+| NSG rule order on `soc` | deny 4000 present, above the built-in allow at 65000 | confirmed on all four NSGs: 100 allow-bastion, 200-220 the lateral allows where they apply, 4000 deny-vnet-inbound, then Azure's 65000 AllowVnetInBound | phase1-07-nsg-rule-order.txt | yes |
 | NAT gateway absent by default | not created | group contains 7 objects and none is a NAT gateway | phase1-06-test-vm-teardown.txt | yes |
 
 `terraform plan` reporting no changes right after an apply is the real proof the
@@ -68,7 +68,20 @@ From `docs/runbooks/phase-0-1-setup.md`:
 - [x] Terraform and README pushed; nothing from `.gitignore` committed - history
       checked, no tfstate, tfvars or plan file has ever been committed
 
-Outstanding, and not a blocker for Phase 2: the effective-NSG-rules screenshot
-showing 4000 evaluated after 100-220. It is the portal's own rendering of what
-the probe already proved behaviourally, and it can be taken against any subnet
-at any time, with or without a VM in it.
+The rule order is captured as text in phase1-07-nsg-rule-order.txt: all four
+NSGs show deny-vnet-inbound at 4000 sitting above Azure's AllowVnetInBound at
+65000, which is the whole mechanism in one listing.
+
+A correction to what this file said earlier. Azure's **Effective security
+rules** view is computed per network interface — `az network nic
+list-effective-nsg` takes a NIC, and the portal reaches that view through a
+VM's Networking blade. With no VMs in the lab there is no NIC, so that specific
+view cannot be opened at all right now; it would need the test pair back.
+
+What can be read with no VMs is the NSG's own rules list with Azure's default
+rules shown, which carries the same fact. That is what phase1-07 is. The
+difference is worth knowing: the NSG blade shows what is CONFIGURED, while the
+effective view shows what Azure COMPUTED for one NIC after combining every NSG
+in its path. They agree here because each subnet has exactly one NSG and no
+NIC-level NSG exists. Worth opening the effective view once in Phase 2, when
+there are real VMs to point it at.

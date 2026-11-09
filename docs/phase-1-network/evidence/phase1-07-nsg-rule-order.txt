@@ -1,0 +1,57 @@
+Phase 1 - NSG rule evaluation order, with Azure's built-in default rules
+Captured: 2026-11-09, after the segmentation test, with no VMs in the lab
+
+Rules evaluate LOWEST PRIORITY NUMBER FIRST and stop at the first match.
+The line that matters is deny-vnet-inbound at 4000 sitting above
+AllowVnetInBound at 65000: the deny is reached first, so intra-VNet
+traffic that no allow rule at 100-299 has already matched is dropped.
+
+==============================================================
+nsg-soc  (inbound)
+==============================================================
+Priority    Name                           Access    Protocol    Source             Ports
+----------  -----------------------------  --------  ----------  -----------------  -------
+100         allow-bastion-rdp-ssh          Allow     Tcp         168.63.129.16
+4000        deny-vnet-inbound              Deny      *           VirtualNetwork     *
+65000       AllowVnetInBound               Allow     *           VirtualNetwork     *
+65001       AllowAzureLoadBalancerInBound  Allow     *           AzureLoadBalancer  *
+65500       DenyAllInBound                 Deny      *           *                  *
+
+==============================================================
+nsg-victims  (inbound)
+==============================================================
+Priority    Name                           Access    Protocol    Source             Ports
+----------  -----------------------------  --------  ----------  -----------------  -------
+100         allow-bastion-rdp-ssh          Allow     Tcp         168.63.129.16
+200         allow-attack-to-victims        Allow     *           10.30.30.0/24      *
+210         allow-victims-to-victims       Allow     *           10.30.20.0/24      *
+4000        deny-vnet-inbound              Deny      *           VirtualNetwork     *
+65000       AllowVnetInBound               Allow     *           VirtualNetwork     *
+65001       AllowAzureLoadBalancerInBound  Allow     *           AzureLoadBalancer  *
+65500       DenyAllInBound                 Deny      *           *                  *
+
+==============================================================
+nsg-attack  (inbound)
+==============================================================
+Priority    Name                           Access    Protocol    Source             Ports
+----------  -----------------------------  --------  ----------  -----------------  -------
+100         allow-bastion-rdp-ssh          Allow     Tcp         168.63.129.16
+220         allow-victims-to-attack        Allow     *           10.30.20.0/24      *
+4000        deny-vnet-inbound              Deny      *           VirtualNetwork     *
+65000       AllowVnetInBound               Allow     *           VirtualNetwork     *
+65001       AllowAzureLoadBalancerInBound  Allow     *           AzureLoadBalancer  *
+65500       DenyAllInBound                 Deny      *           *                  *
+
+==============================================================
+nsg-ot  (inbound)
+==============================================================
+Priority    Name                           Access    Protocol    Source             Ports
+----------  -----------------------------  --------  ----------  -----------------  -------
+100         allow-bastion-rdp-ssh          Allow     Tcp         168.63.129.16
+4000        deny-vnet-inbound              Deny      *           VirtualNetwork     *
+65000       AllowVnetInBound               Allow     *           VirtualNetwork     *
+65001       AllowAzureLoadBalancerInBound  Allow     *           AzureLoadBalancer  *
+65500       DenyAllInBound                 Deny      *           *                  *
+
+Port column reads empty for allow-bastion-rdp-ssh because it uses a LIST
+(destinationPortRanges = 22, 3389) rather than a single range.
