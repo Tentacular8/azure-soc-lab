@@ -11,8 +11,19 @@
 #   Phase 1:  terraform apply
 #   Phase 2:  terraform apply -var="enable_victim_vms=true"
 #
-# Two B2ms plus one B2s run about $0.21/hour, so deallocate between sessions
-# (`az vm deallocate`) rather than leaving them up.
+# SIZES: the Blueprint specifies B2ms and B2s. Neither is available to this
+# subscription - the classic B-series is absent from the SKU catalogue in
+# eastus2, eastus and centralus alike, and the v2 B-series reports
+# NotAvailableForSubscription. It is a subscription restriction, not a regional
+# one, so these are the nearest equivalents on v7 hardware:
+#   D2as_v7   2 vCPU,  8 GB  -> replaces B2ms   $0.1830/hr Windows
+#   D2als_v7  2 vCPU,  4 GB  -> replaces B2s    $0.0804/hr Linux
+# Specs match exactly; only the price and the burst behaviour change. See
+# docs/deviations.md item 11.
+#
+# All three running is about $0.45/hour - roughly $10.70 a day, which would
+# exhaust the $200 credit in under three weeks. Deallocate between sessions
+# (`az vm deallocate`); do not rely on the budget alert, which lags 8-24 hours.
 
 locals {
   victim_count = var.enable_victim_vms ? 1 : 0
@@ -36,7 +47,7 @@ resource "azurerm_windows_virtual_machine" "dc01" {
   name                  = "DC01"
   resource_group_name   = data.azurerm_resource_group.lab.name
   location              = var.location
-  size                  = "Standard_B2ms"
+  size                  = "Standard_D2as_v7"
   admin_username        = var.admin_username
   admin_password        = var.win_admin_password
   network_interface_ids = [azurerm_network_interface.dc01[0].id]
@@ -71,7 +82,7 @@ resource "azurerm_windows_virtual_machine" "srv01" {
   name                  = "SRV01"
   resource_group_name   = data.azurerm_resource_group.lab.name
   location              = var.location
-  size                  = "Standard_B2ms"
+  size                  = "Standard_D2as_v7"
   admin_username        = var.admin_username
   admin_password        = var.win_admin_password
   network_interface_ids = [azurerm_network_interface.srv01[0].id]
@@ -106,7 +117,7 @@ resource "azurerm_linux_virtual_machine" "ubu01" {
   name                  = "UBU01"
   resource_group_name   = data.azurerm_resource_group.lab.name
   location              = var.location
-  size                  = "Standard_B2s"
+  size                  = "Standard_D2als_v7"
   admin_username        = var.admin_username
   network_interface_ids = [azurerm_network_interface.ubu01[0].id]
 

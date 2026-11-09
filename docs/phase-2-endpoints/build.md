@@ -7,9 +7,9 @@ Evidence files follow `docs/evidence-conventions.md`.
 ## Resources built
 | Resource | How created | Key config (no secrets) | Evidence |
 | --- | --- | --- | --- |
-| DC01 | `terraform apply` | Windows Server 2022, B2ms, victims subnet, no public IP | |
-| SRV01 | `terraform apply` | Windows Server 2022, B2ms, victims subnet, no public IP | |
-| UBU01 | `terraform apply` | Ubuntu, B2s, victims subnet, SSH key auth, no public IP | |
+| DC01 | `terraform apply -var="enable_victim_vms=true"` | Windows Server 2022, `Standard_D2as_v7`, victims subnet, no public IP | |
+| SRV01 | `terraform apply -var="enable_victim_vms=true"` | Windows Server 2022, `Standard_D2as_v7`, victims subnet, no public IP | |
+| UBU01 | `terraform apply -var="enable_victim_vms=true"` | Ubuntu 24.04, `Standard_D2als_v7`, victims subnet, SSH key auth, no public IP | |
 | Domain | in-guest on DC01 | forest name, functional level | |
 | Domain users and groups | in-guest | count, names, group membership | |
 | Weak service account | in-guest | DELIBERATE: SPN set, weak password, for Kerberoasting in Phase 3 | |

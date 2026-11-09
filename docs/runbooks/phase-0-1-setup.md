@@ -166,9 +166,11 @@ the browser. Note the trap: Bastion Developer sources from 168.63.129.16, not a
 Bastion subnet, so the NSG rule for 22/3389 must allow that address (it does).
 
 ## Step 8: Prove the segmentation
-Asserting that `attack` cannot reach `soc` is not evidence. Two throwaway B1s VMs
-prove it, and the Azure free account covers 750 B1s hours a month for 12 months,
-so this costs nothing.
+Asserting that `attack` cannot reach `soc` is not evidence. Two throwaway VMs
+prove it. They were meant to be B1s, which the free account covers for 12
+months, but that size is unavailable to this subscription - they are
+`Standard_D2als_v7` instead, about 16 cents for an hour's testing. Destroy them
+as soon as the test is captured.
 
 1. `terraform apply -var="enable_segmentation_test=true"`
 2. `terraform output segmentation_test_ips` — note both private IPs.

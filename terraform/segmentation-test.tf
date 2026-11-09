@@ -23,10 +23,12 @@
 #   Screenshot both, then tear them down:
 #   terraform apply                                  # flag defaults back to false
 #
-# SIZE: Standard_B1s on purpose. The Azure free account includes 750 hours a
-# month of B1s for 12 months, which survives the pay-as-you-go upgrade, so this
-# test should cost nothing. They are deliberately temporary - do not build the
-# lab on them.
+# SIZE: Standard_D2als_v7, the cheapest size this subscription can actually
+# create. B1s was the original choice because the free account covers 750 hours
+# a month of it, but the classic B-series is not offered to this subscription in
+# any region checked, so that benefit is unreachable. There is no 1-vCPU option
+# in what remains. At $0.0804/hr the pair costs about 16 cents for an hour's
+# testing. They are deliberately temporary - do not build the lab on them.
 
 locals {
   test_subnets = var.enable_segmentation_test ? toset(["soc", "attack"]) : toset([])
@@ -49,7 +51,7 @@ resource "azurerm_linux_virtual_machine" "test" {
   name                  = "test-${each.key}"
   resource_group_name   = data.azurerm_resource_group.lab.name
   location              = var.location
-  size                  = "Standard_B1s"
+  size                  = "Standard_D2als_v7"
   admin_username        = var.admin_username
   network_interface_ids = [azurerm_network_interface.test[each.key].id]
 

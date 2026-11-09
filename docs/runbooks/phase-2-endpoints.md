@@ -16,9 +16,14 @@ server, their logs in Sentinel, onboarded to Defender for Endpoint, with identit
 and cloud logs connected. The VM Terraform is in terraform/vms.tf.
 
 ## What this phase builds
-- DC01: B2ms Windows, domain controller (Defender for Identity sensor later).
-- SRV01: B2ms Windows, domain member, the main victim.
-- UBU01: B2s Linux, Linux victim (auditd).
+- DC01: `Standard_D2as_v7` Windows (2 vCPU, 8 GB), domain controller.
+- SRV01: `Standard_D2as_v7` Windows, domain member, the main victim.
+- UBU01: `Standard_D2als_v7` Linux (2 vCPU, 4 GB), Linux victim (auditd).
+
+The Blueprint specifies B2ms and B2s; neither is available to this subscription
+in any region checked. See docs/deviations.md item 11. All three running is
+about $10.70 a day, so deallocate between sessions - the budget alert lags
+8-24 hours and will not catch a forgotten VM in time.
 All in the victims subnet, no public IP, reached through Bastion.
 
 ## Step 1: Build the three VMs

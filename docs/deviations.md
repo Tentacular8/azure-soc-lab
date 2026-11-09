@@ -102,6 +102,44 @@ subscription-level action that belongs to the admin account, done once in
 Phase 0-1 Step 5b. The Blueprint never hits this because it does not test its
 sample against a least-privilege identity.
 
+## 11. VM sizes are v7, not B-series
+
+**Blueprint:** DC01 and SRV01 on `Standard_B2ms`, UBU01 on `Standard_B2s`.
+**Here:** `Standard_D2as_v7` and `Standard_D2als_v7`.
+
+Not a preference. `terraform apply` failed with
+`SkuNotAvailable: Standard_B1s is currently not available in location eastus2`,
+and the SKU catalogue shows the classic B-series missing entirely from
+**eastus2, eastus and centralus**, with every v2 B-series SKU reporting
+`NotAvailableForSubscription`. It is a subscription-level restriction, not a
+regional one, so changing region would have cost a working Bastion Developer
+deployment and landed on the same wall. Three regions is a sample, not a proof,
+but with a subscription-level reason code it was not worth more of the trial
+window.
+
+| Was | Now | vCPU | RAM | Price |
+| --- | --- | --- | --- | --- |
+| B2ms | `Standard_D2as_v7` | 2 | 8 GB | $0.1830/hr Windows |
+| B2s | `Standard_D2als_v7` | 2 | 4 GB | $0.0804/hr Linux |
+| B1s (test VMs) | `Standard_D2als_v7` | 2 | 4 GB | $0.0804/hr |
+
+Specs match exactly for the three lab VMs; nothing is downgraded. Two things do
+change:
+
+- **Windows compute roughly doubles.** The Blueprint budgeted $0.0912/hr for
+  Windows; D2as_v7 is $0.1830. At 40 lab hours that is about $18 of compute
+  rather than $9, still inside the $80 budget.
+- **The idle characteristic is gone.** B-series accrues burst credits when quiet;
+  D-series bills full rate for every hour it exists. All three running
+  continuously is about $10.70 a day, which would exhaust the $200 credit in
+  under three weeks. Deallocating between sessions stops being good hygiene and
+  becomes the control that keeps the lab affordable.
+
+The test VMs also lose their free-tier justification: the free account covers
+750 hours a month of B1s, which this subscription cannot create. There is no
+1-vCPU size in what remains, so they are 2 vCPU and cost about 16 cents for an
+hour's testing.
+
 ## Still open
 
 - **How many VMs the lab has.** The Blueprint says "only four VMs bill by the
