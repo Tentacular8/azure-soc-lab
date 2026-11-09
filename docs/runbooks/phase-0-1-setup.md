@@ -152,12 +152,16 @@ Both of the old open questions are now settled against current docs (checked
 comparison lists East US 2 as a supported Developer region. Subscription-level
 availability is still yours to confirm at apply time.
 
-One thing is genuinely unverifiable until the first connection: Microsoft
-documents the target-subnet RDP/SSH rule only for the dedicated SKUs, and
-publishes no source address for Developer. The Blueprint's 168.63.129.16 is the
-best answer and is what nsg.tf uses, via `var.bastion_source_prefix` so it can
-be widened without editing rules. Treat the first Bastion connection as the
-test and record what worked.
+Microsoft documents the target-subnet RDP/SSH rule only for the dedicated SKUs
+and publishes no source address for Developer, so the Blueprint's 168.63.129.16
+was a best guess until something observed it. nsg.tf uses it via
+`var.bastion_source_prefix` so it can be widened without editing rules.
+
+SETTLED 2026-11-09: it is correct. Both test VMs logged the Bastion session as
+`Last login ... from 168.63.129.16`, so allow rule 100 matches a real address
+and neither the `AzureLoadBalancer` nor the `VirtualNetwork` fallback was
+needed. Evidence in docs/phase-1-network/evidence/phase1-04 and -05. This is
+the better kind of answer: the lab observed it rather than citing it.
 
 ## Step 7: Reach the VMs
 Bastion Developer is free, one VM at a time, no VNet peering (hence one VNet). In
