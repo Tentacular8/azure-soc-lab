@@ -1,0 +1,21 @@
+Phase 2 - resource providers registered (admin account), 2026-11-09
+
+Registering a resource provider is a SUBSCRIPTION-scope action. The
+Terraform identity is Contributor on soc-lab only, so it cannot do this -
+providers.tf sets resource_provider_registrations = "none" and these are
+registered by hand, once, by someone who can. See Phase 0-1 Step 5b.
+
+NAMESPACE                        STATE
+Microsoft.Network                Registered
+Microsoft.Compute                Registered
+Microsoft.OperationalInsights    Registered
+Microsoft.SecurityInsights       Registered
+Microsoft.Insights               Registered
+Microsoft.DevTestLab             Registered
+
+Microsoft.Insights         = Azure Monitor. Owns the data collection rules in Step 3.
+Microsoft.SecurityInsights = Microsoft Sentinel. Registered back in Phase 0.
+  The two are different services and the similar names cost us a missed
+  registration the first time round.
+Microsoft.DevTestLab       = owns the auto-shutdown schedules in shutdown.tf,
+  which are on by default. Without it the Phase 2 apply fails partway.
