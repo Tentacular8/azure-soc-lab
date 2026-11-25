@@ -44,8 +44,10 @@ Phase 0-1 runbook's Step 5b. Sign in as the admin account and run:
     az login        # admin account, work or school
     az provider register --namespace Microsoft.Insights
     az provider register --namespace Microsoft.DevTestLab
+    az provider register --namespace Microsoft.OperationsManagement
     az provider show -n Microsoft.Insights --query registrationState -o tsv
     az provider show -n Microsoft.DevTestLab --query registrationState -o tsv
+    az provider show -n Microsoft.OperationsManagement --query registrationState -o tsv
     az login        # back to the Terraform account before any apply
 
 Registration takes a couple of minutes and only needs doing once.

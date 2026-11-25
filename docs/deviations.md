@@ -284,6 +284,29 @@ choice: it is exactly the boundary of what a least-privileged identity can
 provision. The thing that needs a subscription-level solution is done by the
 account that has subscription rights; the rest is code.
 
+## 19. Sentinel was not actually onboarded in Phase 0
+
+Found 2026-11-25. Phase 0's build record lists Microsoft Sentinel as enabled on
+the workspace, because the Defender portal showed a Sentinel experience. But the
+ARM onboarding resource never existed: `Microsoft.SecurityInsights` APIs
+returned "Microsoft Sentinel was not found on the workspace".
+
+Enabling Sentinel through the Defender portal did not create the classic
+onboarding state, and everything SecurityInsights-gated silently did nothing -
+the SecurityEvent table would not provision, Content Hub solutions had nothing
+to attach to, and the Phase 4 analytics rules would have failed identically. It
+surfaced here only because the Security events feed forced the issue.
+
+`sentinel.tf` onboards it as code (`azurerm_sentinel_log_analytics_workspace_onboarding`).
+That apply then hit the familiar least-privilege wall: onboarding touches the
+`Microsoft.OperationsManagement` namespace, which was not registered, and
+registering a provider is subscription scope. So the admin registers
+`Microsoft.OperationsManagement` once, then the onboarding applies.
+
+Lesson, and it is the Phase 0 lesson again: the portal implying a thing is on is
+not proof it is on. The authoritative check is the ARM API. The portal UI misled
+us about Sentinel exactly as it did about the workspace list in Phase 0.
+
 ## Still open
 
 - ~~**How many VMs the lab has.**~~ SETTLED 2026-11-25 by the scope cut. The
