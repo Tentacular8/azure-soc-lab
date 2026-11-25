@@ -1,0 +1,34 @@
+Phase 2 - why the SecurityEvent feed is portal, not code
+Captured: 2026-11-25. The precise errors, pulled with az rest.
+
+ATTEMPT: collect Windows Security events via a Terraform DCR with
+streams = ["Microsoft-SecurityEvent"]. terraform apply returned only:
+  Error: creating Data Collection Rule ... unexpected status 400
+  InvalidPayload: Data collection rule is invalid
+
+That message is useless, so the real one was pulled with az rest:
+  InvalidOutputTable: Table for output stream 'Microsoft-SecurityEvent' is not
+  available for destination 'sentinel'. Please ensure that the table exists in
+  Log Analytics Workspace before creating or updating the rule.
+
+Why the table is missing - again via az rest, against the tables API:
+  SolutionNotActive: Table - SecurityEvent, requires any of the following
+  solutions - Security, SecurityInsights - to become active.
+
+Tried to install the Security solution in code:
+  MissingSubscriptionRegistration: The subscription is not registered to use
+  namespace 'Microsoft.OperationsManagement'.
+
+That registration is a SUBSCRIPTION-scope action, and the Terraform identity is
+Contributor on one resource group. Same wall as Phase 0's provider
+registrations and Cost Management reads - least privilege behaving correctly.
+
+CONCLUSION. The portal "Windows Security Events via AMA" connector provisions
+the table, activates the solution, and creates the DCR in one flow, as the
+account that actually has subscription rights. So SecurityEvent belongs there.
+Sysmon and syslog use default tables (Event, Syslog) and applied as code with
+no such prerequisite - which is exactly why the split falls where it does.
+
+The lesson is general: the vague "InvalidPayload" from Terraform hid a precise,
+actionable error that az rest surfaced in one call. When an apply fails with a
+generic 400, go to the raw API before guessing at the config.

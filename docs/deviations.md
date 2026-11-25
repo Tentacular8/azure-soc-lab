@@ -254,34 +254,35 @@ portal-based deployment path for one artefact type makes the repo less
 coherent, not more capable. Sigma stays the source of truth, `sigma-cli`
 converts, Terraform deploys, CI checks the conversion.
 
-## 18. Telemetry entirely as code, including SecurityEvent
+## 18. Telemetry split: SecurityEvent via the portal, the rest as code
 
-`dcr.tf` collects all three feeds: Security events, Sysmon (both Windows) and
-syslog (Linux), via Azure Monitor Agent and per-feed data collection rules.
+`dcr.tf` collects Sysmon (Windows) and syslog (Linux) as code - AMA plus a DCR
+per feed. Windows Security events go through the portal "Windows Security Events
+via AMA" connector instead.
 
-The plan had been to route Security events through the portal "Windows Security
-Events via AMA" connector, on the grounds that the connector sets the
-`Microsoft-SecurityEvent` stream reliably and that stream is what triggers the
-Defender for Servers P2 free 500 MB/node/day benefit. Changed 2026-11-25: the
-Defender portal now shows device-specific AMA connectors as DEPRECATED, and
-that connector is one of them. Microsoft's direction is to manage the DCR
-directly.
+This landed on after a wrong turn worth keeping, because it is a real
+least-privilege lesson. The sequence 2026-11-25:
 
-That removed the only reason for the split. This project's cost model already
-established that the benefit is triggered by the STREAM, not the connector -
-data reaching the SecurityEvent table through `Microsoft-SecurityEvent` in a
-custom DCR. So the Terraform DCR with `streams = ["Microsoft-SecurityEvent"]`
-qualifies exactly as the connector would have, and it is verified post-apply by
-confirming the SecurityEvent table fills and the ingestion is benefited.
+1. Original plan: SecurityEvent via the portal connector, because its
+   Microsoft-SecurityEvent stream triggers the Defender for Servers P2 free
+   500 MB benefit.
+2. The Defender portal showed device-specific AMA connectors as deprecated, so
+   the plan changed to pull SecurityEvent into code with the same stream.
+3. The apply failed: `InvalidOutputTable - Table for output stream
+   'Microsoft-SecurityEvent' is not available ... ensure that the table exists
+   before creating the rule`. The SecurityEvent table only exists once the
+   Security/SecurityInsights solution is active, and activating that solution
+   needs the `Microsoft.OperationsManagement` provider registered - a
+   subscription-scope action the RG-scoped Terraform identity cannot do.
+4. So SecurityEvent went back to the portal connector, which provisions the
+   table, the solution and the DCR together. Deprecated or not, it still works
+   (the Sentinel deprecation guidance confirms data keeps flowing).
 
-The Security events DCR uses a FOCUSED x_path set rather than "All" auditing,
-which is gigabytes a day: logons (4624/4625/4648), privilege (4672), Kerberos
-(4768 and 4769 - 4769 is the Kerberoasting signal), account changes
-(4720/4726/4732) and process creation (4688).
-
-What stays manual is only what the RG-scoped Terraform identity genuinely
-cannot reach: Entra ID tenant diagnostic settings and the subscription-scoped
-Azure Activity connector.
+Sysmon and syslog have default tables (Event, Syslog), so they had no such
+prerequisite and applied cleanly as code. The division is therefore not a style
+choice: it is exactly the boundary of what a least-privileged identity can
+provision. The thing that needs a subscription-level solution is done by the
+account that has subscription rights; the rest is code.
 
 ## Still open
 
