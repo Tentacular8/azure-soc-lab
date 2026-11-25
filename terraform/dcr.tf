@@ -2,19 +2,26 @@
 # collection rules that ship Sysmon (Windows) and syslog (Linux) into the
 # Sentinel workspace.
 #
-# WHAT IS AND IS NOT HERE, AND WHY. This file does NOT collect Windows Security
-# events (4624/4625/4769 and the rest). Those go through the Sentinel "Windows
-# Security Events via AMA" connector, set up in the portal, for one concrete
-# reason: that connector uses the Microsoft-SecurityEvent stream, which is the
-# ONLY thing that triggers the Defender for Servers P2 free 500 MB/node/day
-# ingestion benefit. Hand-building that stream in Terraform risks getting it
-# subtly wrong and silently losing the benefit (= real money, noticed 8-24h
-# later via the bill). The portal connector gets it right by construction.
-# Recorded as docs/deviations.md item 18.
+# THIS COLLECTS EVERYTHING, SecurityEvent included. The plan was to collect
+# Windows Security events through the portal "Windows Security Events via AMA"
+# connector, because that connector sets the Microsoft-SecurityEvent stream that
+# triggers the Defender for Servers P2 free 500 MB/node/day benefit. But that
+# connector is a device-specific AMA connector, and the Defender portal now
+# shows those as DEPRECATED (observed 2026-11-25). Microsoft's own direction is
+# to manage the DCR directly.
 #
-# So the split is: SecurityEvent via the portal (free-tier-sensitive, reliable),
-# everything else - Sysmon and Linux syslog - as code here, where the table and
-# cost are ours to control and nothing touches the free benefit.
+# That removes the reason to split. This project's cost model already
+# established the real trigger for the benefit: data arriving in the
+# SecurityEvent table through the Microsoft-SecurityEvent STREAM, in a custom
+# DCR. The stream name is the trigger, not the connector, so a Terraform DCR
+# with streams = ["Microsoft-SecurityEvent"] qualifies exactly as the connector
+# would have. Verified post-apply by checking the SecurityEvent table fills and
+# the ingestion shows as benefited. Recorded as docs/deviations.md item 18.
+#
+# So all three feeds are code now: SecurityEvent and Sysmon (Windows) and syslog
+# (Linux). What stays manual is only what the Terraform identity genuinely
+# cannot reach - Entra ID tenant diagnostics and the subscription-scoped Azure
+# Activity connector.
 #
 # All of this is gated behind enable_victim_vms, like the VMs it attaches to.
 
@@ -57,6 +64,59 @@ resource "azurerm_virtual_machine_extension" "ama_lin" {
   type_handler_version       = "1.0"
   automatic_upgrade_enabled  = true
   auto_upgrade_minor_version = true
+}
+
+# --- Security Events DCR (Windows) -------------------------------------------
+# The free-tier feed. streams = ["Microsoft-SecurityEvent"] is what lands this
+# in the SecurityEvent table AND what makes the Defender for Servers P2 500 MB
+# benefit apply, per this project's cost model.
+#
+# A focused x_path set, not "All" - "All" security auditing is gigabytes a day.
+# These are the events the lab actually detects on, 4769 above all (a Kerberos
+# service ticket request, the Kerberoasting signal in Phase 3), plus logons,
+# TGT requests, privilege use and account changes.
+resource "azurerm_monitor_data_collection_rule" "security_events" {
+  name                = "dcr-security-events"
+  resource_group_name = data.azurerm_resource_group.lab.name
+  location            = var.location
+
+  destinations {
+    log_analytics {
+      workspace_resource_id = data.azurerm_log_analytics_workspace.lab.id
+      name                  = "sentinel"
+    }
+  }
+
+  data_flow {
+    streams      = ["Microsoft-SecurityEvent"]
+    destinations = ["sentinel"]
+  }
+
+  data_sources {
+    windows_event_log {
+      name    = "security-events"
+      streams = ["Microsoft-SecurityEvent"]
+      x_path_queries = [
+        "Security!*[System[(EventID=4624)]]", # successful logon
+        "Security!*[System[(EventID=4625)]]", # failed logon
+        "Security!*[System[(EventID=4648)]]", # explicit-credential logon
+        "Security!*[System[(EventID=4672)]]", # special privileges assigned
+        "Security!*[System[(EventID=4768)]]", # Kerberos TGT requested
+        "Security!*[System[(EventID=4769)]]", # Kerberos service ticket - KERBEROASTING
+        "Security!*[System[(EventID=4720)]]", # user account created
+        "Security!*[System[(EventID=4726)]]", # user account deleted
+        "Security!*[System[(EventID=4732)]]", # member added to a security group
+        "Security!*[System[(EventID=4688)]]", # process creation
+      ]
+    }
+  }
+}
+
+resource "azurerm_monitor_data_collection_rule_association" "security_events" {
+  for_each                = local.win_vms
+  name                    = "dcr-secevent-${each.key}"
+  target_resource_id      = each.value
+  data_collection_rule_id = azurerm_monitor_data_collection_rule.security_events.id
 }
 
 # --- Sysmon DCR (Windows) ----------------------------------------------------
