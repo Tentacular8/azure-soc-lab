@@ -214,13 +214,50 @@ switching it off costs money. It needs `Microsoft.DevTestLab` registered.
 Storage is unaffected - roughly $24/month for the three disks whether they run
 or not. Only destroying the VMs removes that.
 
+## 15. Phases 5, 6 and 7 cut
+
+Decided 2026-11-25 against the trial deadline. Automate-and-respond, network/OT
+and second-cloud/second-SIEM are not attempted. See `docs/finish-plan.md` for
+the reasoning and what replaces them: a finished Phases 0-4 and a real wrap-up.
+
+A scope cut recorded with its reasoning is a different artefact from a project
+that quietly stopped. This is the former.
+
+## 16. No Kali attacker VM in Phase 3
+
+The Blueprint puts a Kali attacker VM in the `attack` subnet, but never gave it
+Terraform or a phase - it was one of the "Still open" items below from the
+start. Phase 3 runs Atomic Red Team locally on SRV01 and Kerberoasts from SRV01
+against the weak service account instead.
+
+The telemetry is the same: Sysmon and Defender see the technique wherever it is
+executed. What is lost is the lateral-movement path across subnets, which Phase
+1 already proved works at the network layer and which nothing in Phases 3-4
+depends on. What is gained is an hour of build time and a VM's hourly cost in a
+week that does not have either to spare.
+
+The `attack` subnet and its NSG rules stay built. They are proven and unused,
+which is stated rather than hidden.
+
+## 17. Sentinel analytics rules by Terraform, not Sentinel Repositories
+
+The Blueprint names Sentinel Repositories for Phase 4. Two reasons not to.
+
+Connecting a repository to Sentinel needs Owner on the subscription. The
+Terraform identity is Contributor on one resource group, and widening it to
+satisfy a convenience feature would undo the least-privilege design Phase 0
+spent real effort establishing - the same design that correctly refused to
+register resource providers and to read Cost Management.
+
+The lab is also already entirely Terraform-driven. Adding a second,
+portal-based deployment path for one artefact type makes the repo less
+coherent, not more capable. Sigma stays the source of truth, `sigma-cli`
+converts, Terraform deploys, CI checks the conversion.
+
 ## Still open
 
-- **How many VMs the lab has.** The Blueprint says "only four VMs bill by the
-  hour" in one place and "5 VMs at 40 hours (two Windows, three Linux)" plus
-  "three VMs kept, two rebuilt per session" in its cost model. The attacker VM
-  (`attack` subnet, Kali + Atomic runner) and the tools VM (`soc` subnet,
-  Splunk + Velociraptor + AI runner) have no Terraform and no phase assigned.
-  Working assumption: attacker VM in Phase 3, tools VM in Phase 7.
+- ~~**How many VMs the lab has.**~~ SETTLED 2026-11-25 by the scope cut. The
+  attacker VM is not built (item 16) and the tools VM belonged to Phase 7,
+  which is cut (item 15). The lab is three VMs: DC01, SRV01, UBU01.
 - **Defender for Identity on DC01.** The Blueprint lists it and says "sensor
   later" without naming a phase. Phase 2 is the natural home.
