@@ -1,0 +1,22 @@
+Phase 2 - SRV01 joined to soclab.local
+Captured: 2026-11-25, immediately after the join reboot.
+
+$ Add-Computer -DomainName "soclab.local" -Credential (Get-Credential SOCLAB\labadmin) -Restart
+  (run in an elevated PowerShell on SRV01 through Bastion, so the password was
+  typed into an interactive prompt and never appeared in a command string)
+
+Verified from outside the guest, read-only:
+  PartOfDomain:  True
+  Domain:        soclab.local
+  Name:          SRV01
+  UptimeMin:     1
+  SecureChannel: True
+
+Test-ComputerSecureChannel is the check worth keeping. PartOfDomain only says
+the machine believes it is joined; the secure channel test proves the computer
+account's trust with the domain actually works. A join can leave the first true
+and the second false, and everything downstream - Kerberos, group policy, the
+Phase 3 Kerberoasting - depends on the second.
+
+The lab now has a real domain: one DC, one member server, and a Linux host that
+deliberately stays out of it.

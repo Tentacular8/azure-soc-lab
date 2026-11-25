@@ -16,7 +16,7 @@ Evidence files follow `docs/evidence-conventions.md`.
 | VNet DNS cutover | `terraform apply -var="enable_domain_dns=true"` | VNet dns_servers -> 10.30.20.10, in-place update. SRV01 and UBU01 rebooted to pick it up | phase2-05 |
 | Domain users and groups | in-guest | count, names, group membership | |
 | Weak service account | in-guest | DELIBERATE: SPN set, weak password, for Kerberoasting in Phase 3 | |
-| SRV01 domain join | in-guest | joined to the domain | |
+| SRV01 domain join | in-guest, `Add-Computer`, 2026-11-25 | joined `soclab.local`. `PartOfDomain: True`, `Test-ComputerSecureChannel: True` - the machine trust is healthy, not just the name set | phase2-06 |
 | Sysmon | in-guest, DC01/SRV01 | config used, filtered; lands in `WindowsEvent` | |
 | Azure Monitor Agent | portal / Terraform | installed on all three VMs | |
 | DCR - security events | portal | `Microsoft-SecurityEvent` stream; this is what triggers the 500 MB/node/day benefit | |
