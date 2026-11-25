@@ -1,0 +1,48 @@
+Phase 2 - "the password keeps failing" was not a password problem
+Captured: 2026-11-25, logging into the newly joined SRV01 through Bastion.
+
+SYMPTOM
+Bastion rejected SOCLAB\labadmin repeatedly. The Windows admin password was
+known to be correct - it had just been used to join the machine to the domain.
+
+WHAT THE LOGS SAID (SRV01, Security log, event 4625)
+  11/25/2026 20:52:06  user=SOCLAB\labadmin  status=0xc000006d  sub=0xc0000064
+  11/25/2026 20:51:53  user=SOCLAB\labadmin  status=0xc000006d  sub=0xc0000064
+
+  0xC000006D = STATUS_LOGON_FAILURE   (the generic outer failure)
+  0xC0000064 = STATUS_NO_SUCH_USER    <- the substatus is the real answer
+
+A wrong password is substatus 0xC000006A. This was 0xC0000064: the account did
+not exist AS PRESENTED. Windows never reached the password check.
+
+The TargetUserName field shows it: the entire string "SOCLAB\labadmin" arrived
+as the user name. The backslash was not interpreted as a domain separator, so
+Windows looked for an account literally called that.
+
+CORROBORATION FROM THE DC
+  labadmin: Enabled=True, LockedOut=False, BadPwdCount=0
+  MemberOf: Domain Admins, Enterprise Admins, Schema Admins, Administrators
+
+BadPwdCount of 0 is conclusive. Not one bad-password attempt ever reached the
+domain, which rules the password out entirely rather than merely making it
+unlikely.
+
+FIX
+Use the UPN form in Bastion's Username field:
+  labadmin@soclab.local
+Same password. Worked first time.
+
+WHY THIS IS WORTH A PAGE
+The error on screen said one thing and the event log said another. DOMAIN\user
+is correct RDP syntax; it just does not survive the trip through Bastion's
+browser client reliably. The general lesson is the one that transfers: when an
+authentication failure is confusing, the 4625 SUBSTATUS names the actual cause,
+and it is a different field from the status everyone reads first.
+
+Useful substatus values:
+  0xC0000064  user name does not exist
+  0xC000006A  correct user name, wrong password
+  0xC0000234  account locked out
+  0xC0000072  account disabled
+  0xC000006F  logon outside authorised hours
+  0xC0000070  logon from an unauthorised workstation
