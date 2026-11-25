@@ -254,6 +254,25 @@ portal-based deployment path for one artefact type makes the repo less
 coherent, not more capable. Sigma stays the source of truth, `sigma-cli`
 converts, Terraform deploys, CI checks the conversion.
 
+## 18. Telemetry split: SecurityEvent via the portal, everything else as code
+
+The Sysmon and Linux syslog pipelines are Terraform (`dcr.tf`): Azure Monitor
+Agent on the three VMs, a Sysmon DCR, a syslog DCR, and their associations.
+
+Windows Security events are NOT. They go through the Sentinel "Windows Security
+Events via AMA" portal connector, for one reason: that connector uses the
+`Microsoft-SecurityEvent` stream, which is the only thing that triggers the
+Defender for Servers P2 free 500 MB/node/day ingestion benefit. Hand-rolling
+that stream in Terraform risks getting it subtly wrong and losing the benefit
+silently - a cost mistake noticed a day later on the bill. The portal connector
+gets it right by construction.
+
+So the free-tier-sensitive path is clicked once in the portal where it is
+reliable, and everything whose table and cost are ours to own is code. The
+connector also needs workspace-level Sentinel permissions and the Terraform
+identity is only RG Contributor, so this also respects the least-privilege
+boundary rather than widening the role.
+
 ## Still open
 
 - ~~**How many VMs the lab has.**~~ SETTLED 2026-11-25 by the scope cut. The
