@@ -1,0 +1,35 @@
+Phase 2 - domain objects in soclab.local
+Captured: 2026-11-25, from DC01, read-only. No password value appears here.
+
+OU: SOCLab (holds every lab-created object, so Phase 3 and teardown reason
+about them as a unit rather than hunting through the default Users container)
+
+--- SOCLab OU users ---
+  jdoe     enabled=True   spn=(none)
+  asmith   enabled=True   spn=(none)
+  svc_sql  enabled=True   spn=MSSQLSvc/srv01.soclab.local:1433
+
+--- accounts with an SPN (the Kerberoastable set, whole domain) ---
+  krbtgt   -> kadmin/changepw                    (built-in, not a user target)
+  svc_sql  -> MSSQLSvc/srv01.soclab.local:1433   (the planted target)
+
+svc_sql IS A DELIBERATE, DOCUMENTED WEAKNESS - read this before judging it
+- It exists to be Kerberoasted in Phase 3 (ATT&CK T1558.003). Any authenticated
+  domain user can request its service ticket; the ticket is encrypted with the
+  account's password hash, so a weak password cracks offline in seconds. That is
+  the whole point - it demonstrates why service accounts need strong passwords.
+- The SPN MSSQLSvc/srv01... is what makes it roastable. No SQL Server is
+  installed; the service principal name alone is enough for the attack and is
+  realistic (a SQL service account is the textbook roasting target).
+- The password is weak on purpose and is kept OUT of this repo and out of every
+  screenshot. "Weak" here means weak to a cracking wordlist while still passing
+  the domain policy (7+ chars, 3 of 4 classes) - the account would not enable
+  otherwise.
+- This is not an exposure. No VM in the lab has a public IP (phase2-04), the
+  only way in is Bastion, and the whole environment is torn down at wrap-up.
+  The weakness lives entirely inside an isolated lab built to detect it.
+
+jdoe and asmith are ordinary users with no SPN and normal-strength passwords.
+Phase 3 runs its attacks AS jdoe, an unprivileged account, because Kerberoasting
+needing no privilege is exactly what makes it worth detecting. Attacking as a
+Domain Admin would prove nothing.
