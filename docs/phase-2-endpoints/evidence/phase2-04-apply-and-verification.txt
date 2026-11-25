@@ -1,0 +1,51 @@
+Phase 2 - apply and verification
+Applied: 2026-11-25. Subscription ID and the NAT public IP redacted per
+docs/evidence-conventions.md.
+
+=== terraform apply phase2.tfplan ===
+  Apply complete! Resources: 16 added, 0 changed, 0 destroyed.
+  auto_shutdown = "2300 Eastern Standard Time daily, for: DC01, SRV01, UBU01. Notification: off"
+
+Creation times: UBU01 21s, DC01 1m4s, SRV01 1m3s. The three shutdown
+schedules landed in 3-7s once the VMs existed.
+
+=== the three VMs ===
+Name    Size               State       PrivateIp
+------  -----------------  ----------  -----------
+DC01    Standard_D2as_v7   VM running  10.30.20.10
+SRV01   Standard_D2as_v7   VM running  10.30.20.11
+UBU01   Standard_D2als_v7  VM running  10.30.20.4
+
+DC01 is at 10.30.20.10 because vms.tf pins it - it becomes the lab's DNS
+server once promoted. SRV01 and UBU01 took dynamic addresses.
+
+=== no VM has a public IP ===
+$ az network public-ip list -g SOC-Lab
+soc-lab-nat-pip
+  (one public IP in the whole group, and it belongs to the NAT gateway)
+$ az network nic list -g SOC-Lab --query "[].{nic:name,pip:ipConfigurations[0].publicIPAddress.id}"
+dc01-nic	None
+srv01-nic	None
+ubu01-nic	None
+  (None = no public IP on that NIC)
+
+A CHECK THAT LIED, worth recording: the first attempt used
+  az vm list -d --query "[?publicIps!=null].name"
+which returned all three VMs and looked like every VM had a public
+address. It does not: az returns an empty STRING, not null, when a VM has
+no public IP, so the filter matched everything. The query was wrong, not
+the infrastructure. Verified instead against the public-ip list and the
+NIC ipConfigurations, which are the objects that would actually hold one.
+
+=== NAT gateway on all four subnets (egress for agent enrollment) ===
+attack	/subscriptions/<SUBSCRIPTION-ID-REDACTED>/resourceGroups/soc-lab/providers/Microsoft.Network/natGateways/soc-lab-nat
+ot	/subscriptions/<SUBSCRIPTION-ID-REDACTED>/resourceGroups/soc-lab/providers/Microsoft.Network/natGateways/soc-lab-nat
+soc	/subscriptions/<SUBSCRIPTION-ID-REDACTED>/resourceGroups/soc-lab/providers/Microsoft.Network/natGateways/soc-lab-nat
+victims	/subscriptions/<SUBSCRIPTION-ID-REDACTED>/resourceGroups/soc-lab/providers/Microsoft.Network/natGateways/soc-lab-nat
+
+=== auto-shutdown schedules ===
+shutdown-computevm-DC01
+shutdown-computevm-SRV01
+shutdown-computevm-UBU01
+  2300 Eastern Standard Time, daily. These DEALLOCATE, which is what
+  stops compute billing; a guest-OS shutdown does not.
