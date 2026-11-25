@@ -11,7 +11,7 @@ tenant IDs or subscription IDs. Evidence files follow
 | Resource group | portal | created as `SOC-Lab`, eastus2. Azure is case-insensitive here, so Terraform's `soc-lab` default resolves to it | |
 | Microsoft 365 E5 trial | portal | 25 licences, one month; Entra ID P2 + Defender suite; licence assigned to self | |
 | Log Analytics workspace | Azure portal | `Sentinel-Logging`, eastus2, `pergb2018` (pay-as-you-go, not a commitment tier), 30-day retention | |
-| Microsoft Sentinel | Azure portal, enabled on the workspace | auto-connected to the Defender portal - no manual connect step was needed or possible | |
+| Microsoft Sentinel | Azure portal (believed enabled; see correction) | **CORRECTION 2026-11-25**: this never actually onboarded at the ARM level. The Defender portal showed a Sentinel experience, but `Microsoft.SecurityInsights` had no onboarding state, so SecurityInsights-gated features silently did nothing. Properly onboarded in code in Phase 2 (sentinel.tf). See docs/deviations.md item 19 | |
 | Defender for Cloud trial | portal | 30-day trial, Defender for Servers Plan 2 on the subscription | |
 | Pay-as-you-go upgrade | portal | done inside the 30 days; remaining credit still runs its full term | |
 | MFA on the admin account | Entra ID / Security Defaults | recovery codes stored offline, not in this repo | |

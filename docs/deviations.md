@@ -254,7 +254,7 @@ portal-based deployment path for one artefact type makes the repo less
 coherent, not more capable. Sigma stays the source of truth, `sigma-cli`
 converts, Terraform deploys, CI checks the conversion.
 
-## 18. Telemetry split: SecurityEvent via the portal, the rest as code
+## 18. Telemetry entirely as code (after a long detour)
 
 `dcr.tf` collects Sysmon (Windows) and syslog (Linux) as code - AMA plus a DCR
 per feed. Windows Security events go through the portal "Windows Security Events
@@ -278,11 +278,19 @@ least-privilege lesson. The sequence 2026-11-25:
    table, the solution and the DCR together. Deprecated or not, it still works
    (the Sentinel deprecation guidance confirms data keeps flowing).
 
-Sysmon and syslog have default tables (Event, Syslog), so they had no such
-prerequisite and applied cleanly as code. The division is therefore not a style
-choice: it is exactly the boundary of what a least-privileged identity can
-provision. The thing that needs a subscription-level solution is done by the
-account that has subscription rights; the rest is code.
+RESOLVED: SecurityEvent is in code too. The real blocker was not the portal vs
+code question at all - it was that the workspace was never onboarded to Sentinel
+(item 19). The "needs the Security/SecurityInsights solution" error was Sentinel
+itself being absent. Once the admin registered Microsoft.OperationsManagement
+and sentinel.tf onboarded the workspace, the SecurityInsights solution went
+active, the SecurityEvent table appeared, and the Terraform DCR with
+streams = ["Microsoft-SecurityEvent"] applied cleanly.
+
+So all three feeds - SecurityEvent, Sysmon, syslog - are code. The portal
+connector is not used. What this cost was time, and what it bought was finding
+the Phase 0 Sentinel gap now instead of in Phase 4. What stays manual is only
+Entra tenant diagnostics and the subscription Azure Activity connector, which
+the RG-scoped identity genuinely cannot reach.
 
 ## 19. Sentinel was not actually onboarded in Phase 0
 
