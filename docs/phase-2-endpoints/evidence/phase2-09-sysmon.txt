@@ -1,0 +1,32 @@
+Phase 2 - Sysmon on DC01 and SRV01
+Captured: 2026-11-25. Pushed via az vm run-command, so no Bastion clicking.
+
+Config: SwiftOnSecurity sysmonconfig-export.xml - a vetted, heavily FILTERED
+config. This matters for cost: Sysmon lands in the WindowsEvent table, which is
+NOT covered by the free 500 MB/node/day benefit (that is SecurityEvent only), so
+unfiltered Sysmon is the fastest way to burn the ingestion budget. The filter is
+the cost control.
+
+Install (both VMs):
+  Invoke-WebRequest live.sysinternals.com/Sysmon64.exe -> C:\Tools\Sysmon\
+  Invoke-WebRequest raw.githubusercontent.com/SwiftOnSecurity/.../sysmonconfig-export.xml
+  Sysmon64.exe -accepteula -i sysmonconfig.xml
+
+Output on both:
+  Starting SysmonDrv. SysmonDrv started.
+  Starting Sysmon64.. Sysmon64 started.
+  => Svc: Running
+
+Events generating immediately:
+  DC01:  22 events, ids 1 (process create) and 11 (file create)
+  SRV01:  4 events, ids 1 and 4 (Sysmon state change)
+
+Note the install had to be run twice: the first run downloaded the exe but the
+install line did not take, leaving the exe present but no service. Verified from
+the service state (Get-Service Sysmon64) rather than trusting the first run's
+output - which is why the check caught it. Second run installed cleanly.
+
+Egress note: the downloads worked because the NAT gateway gives the victims
+subnet outbound access. The Phase 1 test VMs could not do this; these can. Drop
+enable_nat_gateway at session end and these downloads would fail - which is
+fine, since Sysmon is already installed.

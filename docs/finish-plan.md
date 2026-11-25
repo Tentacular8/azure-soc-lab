@@ -67,20 +67,34 @@ That split is what makes five days workable. Only the first block is under
 real time pressure; the half of the project a reviewer actually looks at is
 not.
 
-## The days
+## The days (recut 2026-11-25: Thu and Fri are gone)
 
-| Day | Date | Work |
-| --- | --- | --- |
-| 1 | Wed 11-25 | Apply Phase 2 infra. Promote DC01, flip `enable_domain_dns`, reboot members, join SRV01. |
-| 2 | Thu 11-26 | Sysmon + AMA/DCR, MDE onboarding, Entra diagnostics, Azure Activity, three hunting queries. Phase 2 done. |
-| 3 | Fri 11-27 | Phase 3: Atomic Red Team, Kerberoasting, triage. |
-| 4 | Sat 11-28 | Phase 4: Sigma to KQL, rules deployed, one fires on Phase 3 data. |
-| 5 | Sun 11-29 | Slack day. Whatever slipped. Start the README. |
-| 6 | Mon 11-30 | **Destroy the VMs. Turn off every Defender plan.** Capture final cost evidence first. |
-| after | 12-01 onward | Wrap-up at zero cost. Cancel E5 by 12-03. |
+Thanksgiving and travel take out 11-26 and 11-27, which were Phase 2 telemetry
+and Phase 3. That collapses the middle of the week, so the rule hardens: get
+every compute- and trial-dependent thing done on the days the VMs are actually
+running (today and the weekend), and push everything that only needs stored
+data past the teardown.
 
-Day 5 exists because something always slips, and because the hard stop on Day 6
-cannot move. If nothing slipped, it is a free head start on the README.
+| Day | Date | Work | Status |
+| --- | --- | --- | --- |
+| 1 | Wed 11-25 | Phase 2 infra + domain. **Then push into telemetry:** Sysmon, AMA/DCR, Entra diagnostics, Azure Activity. Data flowing before the long break. | infra + domain done; telemetry in progress |
+| - | Thu 11-26 | Thanksgiving - off | - |
+| - | Fri 11-27 | Travel - off | - |
+| 2 | Sat 11-28 | Phase 3: Atomic Red Team, Kerberoast svc_sql, triage. Start Phase 4 if there is time. | - |
+| 3 | Sun 11-29 | Phase 4: Sigma to KQL, rules deployed, one fires on Phase 3 data. | - |
+| 4 | Mon 11-30 | **HARD STOP. Destroy the VMs, turn off every Defender plan, capture final cost.** | - |
+| after | 12-01+ | Wrap-up at zero cost: README, ATT&CK map, demo video, publish. Cancel E5 by 12-03. | - |
+
+Why today matters more now: the two off days sit right where the telemetry
+pipeline was supposed to settle. If the pipeline is flowing before the break,
+the data keeps arriving while the VMs run, and Saturday opens straight onto the
+attacks instead of onto plumbing. If today also reaches one attack end to end,
+the weekend has slack it would not otherwise have.
+
+The teardown on 11-30 cannot move - it is the credit expiry, not a preference.
+Everything after it (the entire wrap-up, which is the half a reviewer reads)
+runs against the workspace's 30-day stored data and needs no VM and no trial.
+So a slip costs polish, never the project.
 
 ## Cost
 

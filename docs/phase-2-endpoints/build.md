@@ -17,7 +17,7 @@ Evidence files follow `docs/evidence-conventions.md`.
 | Domain users | in-guest on DC01, 2026-11-25, in OU `SOCLab` | `jdoe`, `asmith` - ordinary enabled users, no SPN, normal-strength passwords. Phase 3 attacks run AS one of these, so they are deliberately unprivileged | phase2-08 |
 | Weak service account `svc_sql` | in-guest, `New-ADUser` with `-ServicePrincipalNames` | DELIBERATE planted target. SPN `MSSQLSvc/srv01.soclab.local:1433` registered (no SQL actually installed - the SPN is what makes it roastable). Password is weak ON PURPOSE for Kerberoasting in Phase 3. The value is NOT in this repo | phase2-08 |
 | SRV01 domain join | in-guest, `Add-Computer`, 2026-11-25 | joined `soclab.local`. `PartOfDomain: True`, `Test-ComputerSecureChannel: True` - the machine trust is healthy, not just the name set | phase2-06 |
-| Sysmon | in-guest, DC01/SRV01 | config used, filtered; lands in `WindowsEvent` | |
+| Sysmon | pushed to DC01 and SRV01 via `az vm run-command`, 2026-11-25 | Sysmon64 with the SwiftOnSecurity filtered config (`sysmonconfig-export.xml`), installed to `C:\Tools\Sysmon`. Service Running on both; events generating (process-create id 1, file-create id 11). Lands in `WindowsEvent`, NOT covered by the free 500 MB benefit | phase2-09 |
 | Azure Monitor Agent | portal / Terraform | installed on all three VMs | |
 | DCR - security events | portal | `Microsoft-SecurityEvent` stream; this is what triggers the 500 MB/node/day benefit | |
 | DCR - Sysmon | portal | custom log path, filtered; lands in `WindowsEvent`, billed per GB | |
