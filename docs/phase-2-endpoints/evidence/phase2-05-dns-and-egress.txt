@@ -1,0 +1,53 @@
+Phase 2 - DNS cutover to DC01, and the egress check that de-risks the agents
+Captured: 2026-11-25, after promoting DC01 and flipping enable_domain_dns.
+
+=== 1. DC01 is a domain controller (read-only, via az vm run-command) ===
+DOMAIN:  soclab.local
+NETBIOS: SOCLAB
+MODE:    Windows2016Domain
+NTDS:    Running
+DNSsvc:  Running
+IPv4:    10.30.20.10
+DHCP:    Enabled      <- the GUEST stays on DHCP; Azure pins the address on the
+                         NIC. Setting it statically inside Windows is the
+                         classic way to lock yourself out of an Azure VM.
+
+=== 2. The VNet now points at DC01 ===
+$ terraform apply (enable_domain_dns=true)
+  Apply complete! Resources: 0 added, 1 changed, 0 destroyed.
+$ az network vnet show -g SOC-Lab -n soc-lab-vnet --query "dhcpOptions.dnsServers"
+  10.30.20.10
+
+=== 3. The members had to be rebooted, and the first check proved it ===
+SRV01 and UBU01 restarted; DC01 deliberately not.
+
+First query, run too early:
+  DNSservers: 168.63.129.16
+  SRVrecord:  NOT RESOLVING
+That is the documented behaviour, not a fault: Azure VMs pick up a changed VNet
+DNS setting on their next DHCP lease renewal, not when the setting changes. The
+restart was issued with --no-wait, so the query beat the reboot.
+
+After the reboot completed:
+  DNSservers: 10.30.20.10
+  UptimeMin:  1
+
+=== 4. The checks that matter before joining anything ===
+$ (on SRV01)
+  SRVrecord:    dc01.soclab.local     <- the domain join will work
+  External DNS: OK                    <- DC01 forwards what it cannot answer
+  Egress 443:   True                  <- the NAT gateway really works
+
+$ (on DC01)
+  Forwarders: 168.63.129.16
+
+WHY CHECK 4 IS WORTH MORE THAN IT LOOKS. Pointing a whole VNet at a new DNS
+server can break everything that is not the domain: if DC01 answered only for
+soclab.local and forwarded nothing, every VM would lose the internet, and the
+first symptom would be agent enrollment failing in Step 3 with no obvious
+cause. dcpromo set the forwarder to the address the VM was already using, so
+external names still resolve.
+
+Egress 443 succeeding also proves the NAT gateway is carrying traffic. Without
+it the subnets have no outbound path at all - which is exactly what the Phase 1
+test VMs demonstrated when they could not reach changelogs.ubuntu.com.

@@ -12,7 +12,8 @@ Evidence files follow `docs/evidence-conventions.md`.
 | UBU01 | `terraform apply` with both flags, 2026-11-25 | Ubuntu 24.04, `Standard_D2als_v7`, 10.30.20.4 dynamic, SSH key auth, no public IP. Created in 21s | phase2-04 |
 | NAT gateway + public IP | same apply | egress for agent enrollment, attached to all four subnets. The lab's only public IP, outbound only | phase2-04 |
 | Auto-shutdown schedules | same apply | DC01, SRV01, UBU01 at 2300 Eastern. They deallocate, which is what stops compute billing | phase2-04 |
-| Domain | in-guest on DC01 | forest name, functional level | |
+| Domain | in-guest on DC01, 2026-11-25 | `soclab.local`, NetBIOS `SOCLAB`, functional level Windows2016Domain. NTDS and DNS services running | phase2-05 |
+| VNet DNS cutover | `terraform apply -var="enable_domain_dns=true"` | VNet dns_servers -> 10.30.20.10, in-place update. SRV01 and UBU01 rebooted to pick it up | phase2-05 |
 | Domain users and groups | in-guest | count, names, group membership | |
 | Weak service account | in-guest | DELIBERATE: SPN set, weak password, for Kerberoasting in Phase 3 | |
 | SRV01 domain join | in-guest | joined to the domain | |
@@ -38,6 +39,7 @@ per GB. That is why the Sysmon config is filtered hard.
 ## What went wrong
 | Symptom | Cause | Fix | Evidence |
 | --- | --- | --- | --- |
+| SRV01 still showed DNS 168.63.129.16 and could not resolve the domain right after the DNS flip | the query beat the reboot. `az vm restart --no-wait` returns immediately, and Azure VMs only pick up a changed VNet DNS setting on their next DHCP lease renewal | waited for the restart to finish and re-checked: 10.30.20.10, uptime 1 minute. Not a fault - the documented behaviour, and the reason the runbook says to reboot the members | phase2-05 |
 | A post-apply check reported that all three VMs had public IPs | the query, not the infrastructure. `az vm list -d --query "[?publicIps!=null]"` matches everything, because az returns an empty STRING rather than null when a VM has no public IP | re-verified against the objects that would actually hold one - the resource group's public-ip list (one, the NAT gateway's) and each NIC's `ipConfigurations[0].publicIPAddress` (all None) | phase2-04 |
 
 ## Actual cost
