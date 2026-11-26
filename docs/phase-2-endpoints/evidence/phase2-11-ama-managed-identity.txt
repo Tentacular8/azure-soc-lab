@@ -1,0 +1,30 @@
+Phase 2 - why no telemetry arrived until the VMs got a managed identity
+Captured: 2026-11-25.
+
+SYMPTOM. AMA extensions all provisioned "Succeeded", DCRs were associated, and
+egress to the Monitor control endpoint tested True - but every table was empty,
+Heartbeat included. An empty Heartbeat is the key signal: Heartbeat does not
+depend on any DCR, so its absence means the agent is not reporting at all.
+
+DIAGNOSIS (from inside SRV01, read-only):
+  AMA service: NOT INSTALLED        <- extension ran but service never registered
+  Ext dir:     1.47.1.0             <- binary IS present
+  ManagedIdentity: False
+  az vm list identity.type -> None on all three VMs
+
+ROOT CAUSE. Azure Monitor Agent authenticates to Azure Monitor using the VM's
+system-assigned managed identity. vms.tf created the VMs without an identity
+block, so the agent had nothing to authenticate with. The extension installed
+its files but could not stand up a working agent service.
+
+FIX. Added `identity { type = "SystemAssigned" }` to all three VMs. The plan was
+an IN-PLACE update (3 to change, 0 to destroy) - adding an identity does not
+rebuild a VM. Then restarted the VMs so the extension handler re-ran on boot,
+this time with the identity present, and installed the agent service.
+
+Verified afterwards by Heartbeat appearing for all three computers.
+
+LESSON. "Extension provisioning Succeeded" is not "the agent works". Succeeded
+means the files deployed; it says nothing about whether the agent can
+authenticate. The authoritative check is data in the workspace - Heartbeat
+first, since it is agent-only and needs no DCR.

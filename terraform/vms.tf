@@ -61,6 +61,13 @@ resource "azurerm_windows_virtual_machine" "dc01" {
   admin_password        = var.win_admin_password
   network_interface_ids = [azurerm_network_interface.dc01[0].id]
 
+  # Azure Monitor Agent authenticates with the VM's system-assigned
+  # managed identity. Without it AMA installs but never reports - no
+  # Heartbeat, no data. Added 2026-11-25 after exactly that symptom.
+  identity {
+    type = "SystemAssigned"
+  }
+
   os_disk {
     caching              = "ReadWrite"
     storage_account_type = "StandardSSD_LRS"
@@ -96,6 +103,13 @@ resource "azurerm_windows_virtual_machine" "srv01" {
   admin_password        = var.win_admin_password
   network_interface_ids = [azurerm_network_interface.srv01[0].id]
 
+  # Azure Monitor Agent authenticates with the VM's system-assigned
+  # managed identity. Without it AMA installs but never reports - no
+  # Heartbeat, no data. Added 2026-11-25 after exactly that symptom.
+  identity {
+    type = "SystemAssigned"
+  }
+
   os_disk {
     caching              = "ReadWrite"
     storage_account_type = "StandardSSD_LRS"
@@ -129,6 +143,13 @@ resource "azurerm_linux_virtual_machine" "ubu01" {
   size                  = "Standard_D2als_v7"
   admin_username        = var.admin_username
   network_interface_ids = [azurerm_network_interface.ubu01[0].id]
+
+  # Azure Monitor Agent authenticates with the VM's system-assigned
+  # managed identity. Without it AMA installs but never reports - no
+  # Heartbeat, no data. Added 2026-11-25 after exactly that symptom.
+  identity {
+    type = "SystemAssigned"
+  }
 
   admin_ssh_key {
     username   = var.admin_username
