@@ -217,6 +217,27 @@ storage for the three VMs (~$24/mo if kept) plus ingestion. Sysmon ingestion is
 the dial to watch; SecurityEvent, identity and Azure Activity are largely free.
 Deallocate between sessions; before a long pause, deallocate (or destroy) the VMs.
 
+## Resuming after a deallocate (operational note, found 2026-11-28)
+Confirmed twice: on Windows, the Azure Monitor Agent service does NOT survive a
+deallocate -> start cycle. After `az vm start`, DC01 and SRV01 come up with the
+AzureMonitorAgent service ABSENT (verified: Get-Service returns null at 15 min
+uptime), so no SecurityEvent or Sysmon data flows. UBU01 (Linux) is unaffected
+and reconnects on its own.
+
+A single reboot fixes it - the extension handler re-runs on the warm boot and
+reinstalls the service, which then reports within ~1 minute. So the resume
+sequence for a session is:
+
+    az vm start -g SOC-Lab -n DC01 -n SRV01 -n UBU01   # (or one at a time)
+    # wait for them to boot, then reboot the two WINDOWS VMs once:
+    az vm restart -g SOC-Lab -n DC01
+    az vm restart -g SOC-Lab -n SRV01
+    # confirm: Heartbeat for all three in the last few minutes
+
+Do this before running anything that needs Windows telemetry (all of Phase 3's
+detection). It costs ~5 minutes and is the difference between the Kerberoast
+being captured and silently missed.
+
 ## Common pitfalls
 - Collecting all of Sysmon -> gigabytes a day at the per-GB rate. Filter it.
 - Expecting Sysmon in SecurityEvent -> it is in WindowsEvent, and not in the free benefit.
