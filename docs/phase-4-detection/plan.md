@@ -29,7 +29,25 @@ Start from the techniques that Phase 3 actually produced telemetry for. A rule
 that fires on data this lab really generated is worth more than ten rules
 copied from a public repo that fire on nothing.
 
-## Close out (write at the end of the phase)
+## Close out (written 2026-11-28)
 - Learned:
+  - Detections-as-code works, but the generic Sigma->KQL path is not magic. Two
+    real limits showed up: the pinned Sigma toolchain cannot parse `not`
+    (negation) in a condition, and this workspace stores 4769/4732 detail fields
+    in the raw `EventData` XML rather than as columns - so the converted KQL
+    returned nothing until it was rewritten to `extract()` the fields. The
+    deployed rules are therefore source-of-truth Sigma + hand-finalized KQL.
+  - Encryption-type-based Kerberoast detection (RC4 / 0x17) is a trap. The lab
+    roast came back AES256; a behavioural rule (user-account SPN + roast ticket
+    options) catches it, an RC4 rule does not.
+  - Both rules were validated by running their exact KQL against the real Phase 3
+    data: one true-positive each, with krbtgt/DC01$ correctly excluded.
 - Open items:
-- Torn down:
+  - CI gate is structural (PyYAML), not full `sigma check`, until the Kusto
+    backend supports pySigma 2.x (which fixes the negation bug). Revisit when
+    AttackIQ ships a 2.0-compatible backend.
+  - 4688 process events carry no command line (audit policy / Sysmon) - a
+    tuning item from Phase 3, not addressed here.
+  - Rules run hourly; an on-demand "fire now" was proven via the query, not via a
+    generated incident (that waits for the schedule).
+- Torn down: not yet - goes with `terraform destroy` at wrap-up (11/30).

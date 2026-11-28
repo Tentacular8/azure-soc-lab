@@ -1,0 +1,13 @@
+// Generated from detections/sigma/local_admin_added_4732.yml by the pySigma
+// Kusto backend:
+//   sigma convert -t kusto -p detections/pipelines/securityevent_table.yml -p azure_monitor <rule>
+// The base conversion is exactly:
+//   SecurityEvent | where EventID == 4732 and TargetUserName =~ "Administrators"
+// Enriched below with the added member, which this workspace keeps in the raw
+// EventData XML rather than a dedicated column.
+SecurityEvent
+| where EventID == 4732
+| where TargetUserName =~ "Administrators"
+| extend MemberName = extract('MemberName">([^<]+)', 1, EventData)
+| extend MemberSid  = extract('MemberSid">([^<]+)', 1, EventData)
+| project TimeGenerated, Computer, Actor = SubjectUserName, Group = TargetUserName, MemberName, MemberSid

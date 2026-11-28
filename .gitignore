@@ -28,6 +28,13 @@ id_*
 *.ppk
 !*.pub
 
+# Python virtualenvs. The pinned Sigma toolchain lives in .venv-sigma/
+# (reproduced from detections/requirements.txt); never commit the venv itself.
+.venv*/
+venv/
+__pycache__/
+*.pyc
+
 # OS / editor
 .DS_Store
 Thumbs.db

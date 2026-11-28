@@ -1,0 +1,32 @@
+title: Kerberoasting - service ticket requested for a user-account SPN
+id: 6f9a3b2e-1c4d-4e8a-9b7f-2a1d5c8e4f10
+status: experimental
+description: >
+  Detects a Kerberos service-ticket (TGS, event 4769) request for a SPN that
+  belongs to a user account, with roast-style ticket options. This is the
+  Kerberoasting signal (T1558.003). Computer accounts (name ends with $) and the
+  krbtgt service are excluded, since tickets for those are normal. Deliberately
+  NOT keyed on RC4 encryption: in this lab the roast returned AES256, so an
+  RC4-only rule misses it (see docs/phase-3-attack/test.md, Finding 2).
+references:
+  - https://attack.mitre.org/techniques/T1558/003/
+author: SOC Lab
+date: 2026-11-28
+logsource:
+  product: windows
+  service: security
+detection:
+  selection:
+    EventID: 4769
+    TicketOptions: '0x40810000'
+  filter_computer_account:
+    ServiceName|endswith: '$'
+  filter_krbtgt:
+    ServiceName: 'krbtgt'
+  condition: selection and not 1 of filter_*
+falsepositives:
+  - Legitimate applications requesting service tickets for user-account SPNs.
+level: high
+tags:
+  - attack.credential-access
+  - attack.t1558.003

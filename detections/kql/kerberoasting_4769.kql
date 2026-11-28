@@ -1,0 +1,28 @@
+// Source of truth: detections/sigma/kerberoasting_4769.yml
+//
+// This is HAND-FINALIZED, not a direct sigma-cli conversion, for two reasons
+// documented in docs/phase-4-detection/build.md:
+//
+//   1. SCHEMA. In this workspace the 4769 fields (ServiceName, TargetUserName,
+//      TicketOptions, TicketEncryptionType, IpAddress) are NOT materialized
+//      SecurityEvent columns - they are only in the raw EventData XML. The
+//      generic sigma-cli output references them as columns and returns nothing
+//      here, so we extract() them instead. (Phase 3 test.md, Finding 1.)
+//
+//   2. TOOLCHAIN. The pinned pySigma 0.11.23 + kusto-backend 0.4.5 raises
+//      "'str' object is not callable" on any Sigma condition containing `not`,
+//      so the rule's exclusions (computer accounts, krbtgt) cannot be emitted by
+//      the converter and are applied here by hand.
+//
+// NOT keyed on RC4 (0x17): the lab roast returned AES256, so an encryption-based
+// rule misses it. The signal is a user-account SPN ticket with roast options.
+SecurityEvent
+| where EventID == 4769
+| extend ServiceName          = extract('ServiceName">([^<]+)', 1, EventData)
+| extend AccountName          = extract('TargetUserName">([^<]+)', 1, EventData)
+| extend TicketOptions        = extract('TicketOptions">([^<]+)', 1, EventData)
+| extend TicketEncryptionType = extract('TicketEncryptionType">([^<]+)', 1, EventData)
+| extend ClientIP             = extract('IpAddress">([^<]+)', 1, EventData)
+| where isnotempty(ServiceName) and ServiceName !endswith "$" and ServiceName != "krbtgt"
+| where TicketOptions == "0x40810000"
+| project TimeGenerated, Computer, ServiceName, AccountName, TicketEncryptionType, TicketOptions, ClientIP

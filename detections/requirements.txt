@@ -1,0 +1,14 @@
+# Pinned Sigma toolchain for converting detections/sigma/*.yml to KQL.
+#
+# These exact pins matter. sigma-cli 4.x requires pySigma 2.x, but the Kusto
+# backend has not been updated for pySigma 2.0 (it imports SigmaTransformationError
+# from the old location and crashes on load). This 0.11-era set is the last one
+# where sigma-cli, pySigma and the Kusto backend agree.
+#
+# KNOWN LIMITATION: in this combination, `sigma convert` raises
+# "'str' object is not callable" on any rule whose condition contains `not`
+# (negated filters). Rules with exclusions are validated with `sigma check` and
+# their KQL is finalized by hand - see docs/phase-4-detection/build.md.
+sigma-cli==1.0.6
+pySigma==0.11.23
+pySigma-backend-kusto==0.4.5

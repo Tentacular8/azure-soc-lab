@@ -1,0 +1,13 @@
+name: securityevent-table
+# MUST run before azure_monitor (priority 10): that pipeline resolves the table
+# at the very start and errors if it is unset, so we seed query_table first.
+priority: 1
+# The Kusto backend resolves the destination table from logsource category or
+# EventID mappings. Our rules use service:security without a category, so we set
+# the query_table in pipeline state explicitly. Applied AFTER azure_monitor:
+#   sigma convert -t kusto -p azure_monitor -p detections/pipelines/securityevent_table.yml ...
+transformations:
+  - id: set_securityevent_table
+    type: set_state
+    key: query_table
+    val: SecurityEvent

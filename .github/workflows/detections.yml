@@ -1,0 +1,50 @@
+name: detections
+
+# Validates the Sigma rules on every push/PR that touches them, and smoke-tests
+# the KQL conversion for rules the pinned backend can convert.
+#
+# The hard gate is a PyYAML structural validator, NOT `sigma check`: the pinned
+# toolchain (detections/requirements.txt) has a bug that raises
+# "'str' object is not callable" when parsing any condition containing `not`,
+# which crashes both `sigma check` and `sigma convert` on rules with exclusions.
+# So we gate on structure (valid YAML + required keys + a detection/condition)
+# and run conversion as a non-blocking smoke test. See
+# docs/phase-4-detection/build.md.
+
+on:
+  push:
+    paths:
+      - 'detections/**'
+      - '.github/workflows/detections.yml'
+  pull_request:
+    paths:
+      - 'detections/**'
+      - '.github/workflows/detections.yml'
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install PyYAML + pinned Sigma toolchain
+        run: pip install pyyaml -r detections/requirements.txt
+
+      - name: Validate Sigma rule structure (hard gate)
+        run: python detections/validate_sigma.py
+
+      - name: Convert rules to KQL (smoke test; negated rules expected to warn)
+        run: |
+          set +e
+          for rule in detections/sigma/*.yml; do
+            echo "== converting $rule =="
+            sigma convert -t kusto \
+              -p detections/pipelines/securityevent_table.yml \
+              -p azure_monitor "$rule"
+            echo
+          done
+          exit 0
