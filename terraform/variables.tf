@@ -51,10 +51,40 @@ variable "bastion_source_prefix" {
     AzureLoadBalancer service tag resolves to). Microsoft documents the
     target-subnet NSG rule only for the dedicated Bastion SKUs, so if the first
     Bastion connection fails, try "AzureLoadBalancer" and then "VirtualNetwork"
-    and record which one works.
+    and record which one works. Used only for the Developer SKU; a dedicated
+    Bastion (bastion_sku = Basic/Standard) sources from bastion_subnet_cidr.
   DESC
   type        = string
   default     = "168.63.129.16"
+}
+
+variable "bastion_sku" {
+  description = <<-DESC
+    Azure Bastion SKU. "Developer" (default) is free, shared, needs no subnet or
+    public IP, and costs $0 when idle - it is what Phases 0-2 used. "Basic" is a
+    dedicated, provisioned host with its own AzureBastionSubnet and public IP; it
+    bills ~$0.19/hour for as long as it EXISTS (a Bastion cannot be deallocated,
+    only deleted), so it is not the idle default. Switch to it for a working
+    session when the Developer shared broker is failing:
+      terraform apply -var="bastion_sku=Basic" ...
+    Then destroy it at teardown. See docs/deviations.md item 20.
+  DESC
+  type        = string
+  default     = "Developer"
+  validation {
+    condition     = contains(["Developer", "Basic", "Standard"], var.bastion_sku)
+    error_message = "bastion_sku must be one of: Developer, Basic, Standard."
+  }
+}
+
+variable "bastion_subnet_cidr" {
+  description = <<-DESC
+    CIDR for the AzureBastionSubnet, used only when bastion_sku is a dedicated
+    SKU (Basic/Standard). Must be at least /26, sit inside the VNet, and not
+    overlap the role subnets (10.30.{10,20,30,40}.0/24). Ignored for Developer.
+  DESC
+  type        = string
+  default     = "10.30.250.0/26"
 }
 
 variable "enable_victim_vms" {

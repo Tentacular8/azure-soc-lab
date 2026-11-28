@@ -24,6 +24,12 @@ locals {
   # a hole in the segmentation while it sits empty.
   nsg_subnets = ["soc", "victims", "attack", "ot"]
 
+  # Source for the rule-100 Bastion allow. The Developer SKU arrives from the
+  # Azure platform address (var.bastion_source_prefix); a dedicated SKU arrives
+  # from its own AzureBastionSubnet (var.bastion_subnet_cidr). Picking the right
+  # one keeps rule 100 as tight as the SKU in use allows.
+  bastion_nsg_source = var.bastion_sku == "Developer" ? var.bastion_source_prefix : var.bastion_subnet_cidr
+
   # The allowed lateral paths from the Blueprint's segmentation table. Each rule
   # is inbound on the destination subnet's NSG, sourced from a subnet CIDR.
   lateral_rules = {
@@ -55,7 +61,9 @@ resource "azurerm_network_security_group" "lab" {
   location            = var.location
 }
 
-# 100 - admin access through Bastion Developer (RDP + SSH) to every role subnet.
+# 100 - admin access through Bastion (RDP + SSH) to every role subnet. Source
+# follows the SKU: the platform IP for Developer, the AzureBastionSubnet for a
+# dedicated SKU (see local.bastion_nsg_source).
 resource "azurerm_network_security_rule" "bastion_in" {
   for_each                    = toset(local.nsg_subnets)
   name                        = "allow-bastion-rdp-ssh"
@@ -65,7 +73,7 @@ resource "azurerm_network_security_rule" "bastion_in" {
   protocol                    = "Tcp"
   source_port_range           = "*"
   destination_port_ranges     = ["22", "3389"]
-  source_address_prefix       = var.bastion_source_prefix
+  source_address_prefix       = local.bastion_nsg_source
   destination_address_prefix  = "*"
   resource_group_name         = data.azurerm_resource_group.lab.name
   network_security_group_name = azurerm_network_security_group.lab[each.key].name
