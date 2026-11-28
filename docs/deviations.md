@@ -315,6 +315,57 @@ Lesson, and it is the Phase 0 lesson again: the portal implying a thing is on is
 not proof it is on. The authoritative check is the ARM API. The portal UI misled
 us about Sentinel exactly as it did about the workspace list in Phase 0.
 
+## 20. Bastion switched Developer -> Basic after a Developer-SKU outage
+
+Found 2026-11-28, on the Phase 3 resume. Every VM began returning "error in
+requesting a session / HTTP request timed out" and, intermittently, "Internal
+server error while requesting session" from Bastion. The lab config was proven
+healthy first: all three VMs running, agents Ready, the VNet and subnets
+Succeeded, and rule 100 allowing the Bastion source ahead of the 4000 deny.
+
+The cause was service-side in the Developer SKU's shared broker, not the lab.
+The decisive tell was the "Internal server error" variant - a server-generated
+HTTP 500, which the client cannot cause, so the fault was provably on Azure's
+side. Resource Health read "Unknown", no Service Health incident was published
+(normal for the free tier), and recreating the Developer host did not help. The
+exact error is a documented, recurring Developer-SKU failure mode across regions
+and dates, which Microsoft resolves by moving to a dedicated SKU.
+
+A first wrong turn is worth recording: the NAT gateway had been re-added to the
+subnets the same day, so it looked like the trigger. It was not - Microsoft's own
+NAT-gateway quickstart pairs a Developer Bastion with a NAT gateway, and NAT and
+Bastion had coexisted through all of Phase 2. Recreating the Bastion on that
+theory changed nothing, which is what redirected the diagnosis to the shared
+broker.
+
+`bastion.tf` now selects the SKU through `var.bastion_sku` (default still
+"Developer", so item 2 holds for the idle default). "Basic" builds a dedicated
+host with its own `AzureBastionSubnet` (10.30.250.0/26) and public IP, and
+`local.bastion_nsg_source` moves rule 100's source from the platform IP to that
+subnet. Basic bills ~$0.19/hour for as long as it exists - a Bastion cannot be
+deallocated, only deleted - so it is opt-in per session and goes into the 11/30
+teardown with everything else.
+
+Lesson: when a managed service fails, separate "my config is wrong" from "the
+platform is down" before spending. Here the error text itself (a server 500) and
+the healthy-config evidence settled it, and a free wait confirmed the shared tier
+would not self-heal in time.
+
+## 21. Phase 3 used native tradecraft, not Atomic Red Team
+
+**Planned:** install Atomic Red Team on SRV01 and run its atomics.
+**Here:** native, living-off-the-land commands (net.exe for account creation, a
+PowerShell Kerberos ticket request for the roast) instead.
+
+Defender for Endpoint (AMSI) blocked the Atomic Red Team installer as malicious,
+and Tamper Protection - on by default with Defender for Servers - prevented
+disabling AV locally (`Set-MpPreference` was reverted). That is the endpoint
+control working correctly, and it generated an MDE alert worth keeping as
+evidence. Rather than weaken the endpoint, Phase 3 switched to native tradecraft:
+AV does not block it (each action is individually legitimate), it is closer to
+how real intrusions operate, and it generates the same SecurityEvent telemetry
+the SIEM detections fire on. See docs/phase-3-attack/test.md gap 1.
+
 ## Still open
 
 - ~~**How many VMs the lab has.**~~ SETTLED 2026-11-25 by the scope cut. The
