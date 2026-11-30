@@ -31,5 +31,21 @@
 
 ## Close out
 - Learned:
+  - "Succeeded" agents with zero telemetry: the VMs had no managed identity, so
+    the Azure Monitor Agent could not authenticate and never reported. Adding a
+    system-assigned identity fixed it - heartbeats appeared within a minute.
+  - `SecurityEvent` would not provision because Sentinel was never actually
+    onboarded in Phase 0 (the portal implied it was). Caught here and fixed as
+    code - deviations item 19.
+  - A domain join is a DNS operation first. Members cannot join until the VNet's
+    DNS points at the promoted DC, so DNS is gated behind its own flag to avoid a
+    chicken-and-egg at build time - deviations item 13.
+  - The Windows AMA service does not survive a deallocate -> start cycle; it needs
+    a warm reboot on resume.
 - Open items:
-- Torn down:
+  - The Entra `SigninLogs` and Azure Activity connectors were not completed - they
+    need tenant/subscription rights beyond the scoped Terraform identity, and fell
+    outside scope after the Phase 5-7 cut.
+- Torn down: yes - 2026-11-30. DC01, SRV01, UBU01, their disks and NICs, the
+  AMA/MDE extensions and the data collection rules were removed by
+  `terraform destroy`; the subscription was then cancelled.

@@ -1,12 +1,13 @@
 # Lab network
 
 One VNet, four private subnets, no public IPs on lab VMs. Admin access is Azure
-Bastion Developer in the browser; outbound access comes from a NAT gateway that
-only exists during a lab session.
+Bastion in the browser - Basic SKU, after the free Developer SKU failed
+service-side mid-project (deviations item 20); outbound access comes from a NAT
+gateway that only exists during a lab session.
 
 ```mermaid
 flowchart TB
-    BAS["Azure Bastion Developer<br/>browser only, no public IP<br/>sources from 168.63.129.16"]
+    BAS["Azure Bastion Basic<br/>browser access, own AzureBastionSubnet<br/>sources from 10.30.250.0/26"]
 
     subgraph VNET["soc-lab-vnet &nbsp;&nbsp; 10.30.0.0/16 &nbsp;&nbsp; East US 2"]
         SOC["<b>soc</b><br/>10.30.10.0/24<br/>Splunk, Velociraptor, AI runner"]
@@ -54,7 +55,7 @@ has no route out until the NAT gateway is attached.
 
 | Priority | Name | From | To | Ports | Why |
 | --- | --- | --- | --- | --- | --- |
-| 100 | `allow-bastion-rdp-ssh` | 168.63.129.16 | all four | 22, 3389 | admin access |
+| 100 | `allow-bastion-rdp-ssh` | AzureBastionSubnet (10.30.250.0/26) | all four | 22, 3389 | admin access |
 | 200 | `allow-attack-to-victims` | attack | victims | all | attacks |
 | 210 | `allow-victims-to-victims` | victims | victims | all | Active Directory |
 | 220 | `allow-victims-to-attack` | victims | attack | all | reverse shells, C2 |
@@ -75,9 +76,12 @@ would be blocked, `attack` could reach `soc`, and the segmentation would exist
 only as a diagram. `deny-vnet-inbound` at priority 4000 is what turns the diagram
 into a control.
 
-Platform traffic is unaffected: 168.63.129.16 and the Azure load balancer health
-probes are not part of the `VirtualNetwork` service tag. Outbound is left alone
-so agents can still reach Azure through the NAT gateway.
+Correction (deviations item 12): the Azure host IP `168.63.129.16` **is** part of
+the `VirtualNetwork` service tag, so `deny-vnet-inbound` does cover it - the
+earlier claim that it was exempt was wrong. The lab is still correct because rule
+100 allows Bastion's RDP/SSH from the AzureBastionSubnet at a higher priority,
+and this lab runs no load balancer whose health probes would need that address.
+Outbound is left alone so agents can still reach Azure through the NAT gateway.
 
 ## What is deliberately blocked
 

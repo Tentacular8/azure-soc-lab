@@ -50,4 +50,6 @@ copied from a public repo that fire on nothing.
     tuning item from Phase 3, not addressed here.
   - Rules run hourly; an on-demand "fire now" was proven via the query, not via a
     generated incident (that waits for the schedule).
-- Torn down: not yet - goes with `terraform destroy` at wrap-up (11/30).
+- Torn down: yes - 2026-11-30. The two analytics rules and the Sentinel
+  onboarding went with `terraform destroy`; the workspace was deleted and the
+  subscription cancelled.

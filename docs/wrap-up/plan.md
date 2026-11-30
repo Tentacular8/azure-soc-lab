@@ -31,7 +31,19 @@ minutes on this repo before deciding whether to spend twenty.
   shows only that a runbook was followed.
 - No tenant IDs, subscription IDs, sign-in addresses or public IPs anywhere.
 
-## Close out
+## Close out (written 2026-11-30)
 - Learned:
+  - Teardown is a deliverable, not an afterthought. The real work was ordering the
+    destroy and getting past Azure refusing to delete extensions on a deallocated
+    VM (dropped the extensions from state; the VM delete removed them).
+  - The honest findings are what make the repo read as judgement rather than a
+    followed runbook: the AES256 vs RC4 Kerberoast catch, the Sigma toolchain's
+    negation bug, the Developer-Bastion outage and SKU swap, the Sentinel
+    onboarding gap, the DNS ordering trap.
 - Open items:
-- Torn down:
+  - Demo video not recorded.
+  - Repo kept private pending the owner's decision to make it public.
+- Torn down: yes - 2026-11-30. `terraform destroy` (57 resources), workspace and
+  resource group deleted, Defender plans set to Off, E5 trial left to lapse,
+  subscription cancelled, Terraform identity removed. Git history was
+  secret-scanned and the one throwaway password scrubbed.

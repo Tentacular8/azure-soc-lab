@@ -32,7 +32,20 @@ long list that mostly lands in tables nobody collected:
 - T1136 create account - identity telemetry
 - One technique expected NOT to be caught, recorded as a gap
 
-## Close out (write at the end of the phase)
+## Close out (written 2026-11-28)
 - Learned:
+  - Defender for Endpoint (AMSI) blocked the Atomic Red Team installer, and Tamper
+    Protection - on by default with Defender for Servers - resisted disabling AV
+    locally. That is the endpoint control working correctly. Pivoted to native
+    tradecraft (deviations item 21), which AV does not block and which is closer
+    to how real intrusions operate.
+  - The Kerberoast returned AES256, not RC4. An RC4-only (0x17) detection would
+    have missed the real attack; the robust signal is behavioural - a user-account
+    SPN ticket with roast options - not the encryption type.
+  - This workspace keeps the 4769/4732 detail fields in the raw `EventData` XML,
+    not as `SecurityEvent` columns, so detections must `extract()` them.
 - Open items:
-- Torn down:
+  - Command-line process auditing (4688) is off, so process events carry names
+    but no arguments. Recorded as a tuning gap, not fixed.
+- Torn down: yes - 2026-11-30. No Azure resources were created this phase; the
+  VMs and the rogue test account were removed with the Phase 2 teardown.

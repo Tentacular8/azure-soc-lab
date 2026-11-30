@@ -27,5 +27,18 @@
 
 ## Close out
 - Learned:
+  - The segmentation is only real because of an explicit intra-VNet deny. Azure's
+    built-in `AllowVnetInBound` (65000) permits all same-VNet traffic, so the
+    allow rules alone are decoration. Proven with a blocked-path test, not
+    asserted.
+  - The B-series the Blueprint assumed is unavailable to this subscription; the
+    throwaway test VMs became `Standard_D2als_v7` (deviations item 11).
+  - A wrong code comment claimed `168.63.129.16` is outside the `VirtualNetwork`
+    service tag. It is not - the host IP is part of that tag. Corrected
+    (deviations item 12).
 - Open items:
-- Torn down:
+  - The Developer Bastion later failed service-side (Phase 3 resume) and was
+    swapped to the Basic SKU - see deviations item 20. The network diagram and
+    rule-100 source reflect the Basic SKU.
+- Torn down: yes - 2026-11-30. The VNet, subnets, NSGs, Bastion and the
+  throwaway segmentation-test VMs were all removed by `terraform destroy`.
